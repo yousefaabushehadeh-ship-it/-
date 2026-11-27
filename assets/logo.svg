@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 136 148" fill="none" stroke="#3a2618" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Bee House logo mark (line bee) -->
+  <ellipse cx="26" cy="54" rx="30" ry="18" transform="rotate(20 26 54)"/>
+  <ellipse cx="94" cy="54" rx="30" ry="18" transform="rotate(-20 94 54)"/>
+  <circle cx="60" cy="28" r="13" fill="#3a2618" stroke="none"/>
+  <path d="M55 17 Q50 0 40 -2"/>
+  <path d="M65 17 Q70 0 80 -2"/>
+  <clipPath id="b"><ellipse cx="60" cy="78" rx="24" ry="40"/></clipPath>
+  <g clip-path="url(#b)" fill="#3a2618" stroke="none">
+    <rect x="30" y="50" width="60" height="7"/>
+    <rect x="30" y="64" width="60" height="7"/>
+    <rect x="30" y="78" width="60" height="7"/>
+    <rect x="30" y="92" width="60" height="7"/>
+    <rect x="30" y="106" width="60" height="7"/>
+  </g>
+  <ellipse cx="60" cy="78" rx="24" ry="40"/>
+  <path d="M54 116 L60 130 L66 116 Z" fill="#3a2618"/>
+</svg>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>اصنع خلطتك | بيي هاوس — Bee House</title>
+  <meta name="description" content="اصنع خلطة العسل الخاصة بك: اختر نوع العسل وأضف المكسرات وحبوب اللقاح والغذاء الملكي وشاهدها بالثلاثي الأبعاد.">
+  <meta name="theme-color" content="#ffc21a">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<main class="builder">
+  <!-- المجسم -->
+  <div class="builder-stage">
+    <div class="stage-3d" id="mixStage"></div>
+    <div class="stage-info">
+      <span class="stage-pill" id="pillHoney">—</span>
+      <span class="stage-pill" id="pillSize">—</span>
+    </div>
+    <div class="stage-price">
+      <div><small>سعر خلطتك</small><span class="total" id="total">—</span></div>
+      <button class="btn btn-sm" id="addMix">أضف للسلة 🍯</button>
+    </div>
+  </div>
+
+  <!-- الخيارات -->
+  <div class="builder-panel">
+    <span class="eyebrow">صانع الخلطات</span>
+    <h1>اصنع خلطتك الخاصة</h1>
+    <p style="color:var(--muted)">كل اختيار بيظهر فوراً في البرطمان. اسحب البرطمان لتدويره وشوف الإضافات من كل الجهات.</p>
+
+    <div class="step-block">
+      <div class="step-title"><b>1</b><h2>اختر نوع العسل</h2></div>
+      <div class="honey-options" id="honeyOpts"></div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-title"><b>2</b><h2>حجم البرطمان</h2></div>
+      <div class="size-options" id="sizeOpts"></div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-title"><b>3</b><h2>الإضافات</h2></div>
+      <p class="note">حتى 3 حصص من كل إضافة. السعر يتناسب مع حجم البرطمان.</p>
+      <div id="ingOpts"></div>
+      <button class="btn btn-ghost btn-sm mt" id="clearIng" style="margin-top:18px">تفريغ الإضافات</button>
+    </div>
+
+    <div class="step-block">
+      <div class="step-title"><b>4</b><h2>سمِّ خلطتك</h2></div>
+      <div class="field">
+        <label for="mixName">اسم الخلطة (بينكتب على الملصق)</label>
+        <input class="input" id="mixName" maxlength="22" placeholder="مثلاً: خلطة الصباح">
+      </div>
+      <ul class="summary-list" id="summary"></ul>
+      <button class="btn btn-yellow btn-block" id="addMix2">أضف خلطتي للسلة</button>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  import { initLayout, cart, toast } from './js/main.js';
+  import { HONEY_TYPES, SIZES, INGREDIENT_GROUPS, INGREDIENTS, MAX_PORTIONS, money } from './js/data.js';
+  import { JarViewer, HoneyJar, webglAvailable, renderIngredientImage } from './js/jar3d.js';
+
+  initLayout();
+  const $ = s => document.querySelector(s);
+  const state = { honey: HONEY_TYPES[0].id, size: 'm', items: {}, name: '' };
+
+  // ---------- واجهة الاختيارات ----------
+  $('#honeyOpts').innerHTML = HONEY_TYPES.map(h => `
+    <button class="honey-opt" data-honey="${h.id}">
+      <span class="swatch" style="background:${h.color}"></span>
+      <span><strong>${h.name}</strong><span>${h.note}</span><em>${money(h.price)} / كغم</em></span>
+    </button>`).join('');
+  $('#sizeOpts').innerHTML = SIZES.map(s => `
+    <button class="size-opt" data-size="${s.id}">
+      <span class="jar-ico" style="width:${18 * s.scale + 4}px;height:${26 * s.scale + 4}px"></span>${s.name}
+    </button>`).join('');
+  $('#ingOpts').innerHTML = INGREDIENT_GROUPS.map(g => `
+    <div class="group-name">${g.name}</div>
+    <div class="ing-grid">${g.items.map(i => `
+      <div class="ing" data-ing="${i.id}">
+        <div class="ing-top">
+          <img class="ing-thumb" alt="" data-thumb="${i.id}">
+          <div><strong>${i.name}</strong><small data-ip="${i.id}"></small></div>
+        </div>
+        <div class="stepper">
+          <button data-inc="${i.id}" aria-label="زيادة ${i.name}">+</button>
+          <span class="dots">${'<i></i>'.repeat(MAX_PORTIONS)}</span>
+          <button data-dec="${i.id}" aria-label="إنقاص ${i.name}">−</button>
+        </div>
+      </div>`).join('')}</div>`).join('');
+
+  // ---------- المشهد ثلاثي الأبعاد ----------
+  let jar = null, viewer = null;
+  const has3D = webglAvailable();
+  const honeyColor = () => HONEY_TYPES.find(h => h.id === state.honey).color;
+  const sizeObj = () => SIZES.find(s => s.id === state.size);
+
+  if (has3D) {
+    await document.fonts.ready.catch(() => {});
+    viewer = new JarViewer($('#mixStage'), { controls: true, bees: 2, camera: [0, 3.4, 8.4], target: [0, 1.5, 0] });
+    jar = new HoneyJar({ honey: honeyColor(), label: 'خلطتي الخاصة', labelSub: 'صُنعت بحب' });
+    jar.scale.setScalar(sizeObj().scale);
+    viewer.setJar(jar);
+    jar.lid.position.copy(jar.lidOpen); jar.lid.rotation.copy(jar.lidOpenRot);
+    jar.fillFromEmpty(1.8);
+    // صور الإضافات ثلاثية الأبعاد
+    for (const id of Object.keys(INGREDIENTS)) {
+      await new Promise(r => requestAnimationFrame(r));
+      document.querySelector(`[data-thumb="${id}"]`).src = renderIngredientImage(id);
+    }
+  } else {
+    $('#mixStage').innerHTML = '<div class="fallback-jar"><img src="assets/logo.svg" alt=""></div>';
+    document.querySelectorAll('[data-thumb]').forEach(i => { i.src = 'assets/logo.svg'; });
+  }
+
+  function animateScale(to) {
+    if (!jar) return;
+    const from = jar.scale.x;
+    jar.tween(0.6, t => { const e = 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); jar.scale.setScalar(from + (to - from) * e); });
+  }
+
+  // ---------- التسعير ----------
+  function price() {
+    const s = sizeObj(), h = HONEY_TYPES.find(x => x.id === state.honey);
+    let total = h.price * s.factor;
+    const lines = [[`${h.name} (${s.name})`, h.price * s.factor]];
+    for (const [id, n] of Object.entries(state.items)) if (n) {
+      const p = INGREDIENTS[id].price * n * Math.max(0.5, s.factor);
+      total += p; lines.push([`${INGREDIENTS[id].name} × ${n}`, p]);
+    }
+    return { total: Math.round(total), lines };
+  }
+
+  function refresh() {
+    document.querySelectorAll('[data-honey]').forEach(b => b.classList.toggle('active', b.dataset.honey === state.honey));
+    document.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('active', b.dataset.size === state.size));
+    const f = Math.max(0.5, sizeObj().factor);
+    for (const id of Object.keys(INGREDIENTS)) {
+      const n = state.items[id] || 0;
+      const card = document.querySelector(`[data-ing="${id}"]`);
+      card.classList.toggle('on', n > 0);
+      card.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('f', i < n));
+      card.querySelector('[data-inc]').disabled = n >= MAX_PORTIONS;
+      card.querySelector('[data-dec]').disabled = n <= 0;
+      card.querySelector(`[data-ip]`).textContent = `+${money(INGREDIENTS[id].price * f)} للحصة`;
+    }
+    const h = HONEY_TYPES.find(x => x.id === state.honey);
+    $('#pillHoney').textContent = h.name;
+    $('#pillSize').textContent = sizeObj().name;
+    const { total, lines } = price();
+    $('#total').textContent = money(total);
+    $('#summary').innerHTML = lines.map(([n, p]) => `<li><span>${n}</span><span>${money(p)}</span></li>`).join('')
+      + `<li><span>الإجمالي</span><span>${money(total)}</span></li>`;
+  }
+
+  // ---------- الأحداث ----------
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-honey],[data-size],[data-inc],[data-dec]');
+    if (!t) return;
+    if (t.dataset.honey && t.dataset.honey !== state.honey) {
+      state.honey = t.dataset.honey; jar?.setHoney(honeyColor());
+    } else if (t.dataset.size && t.dataset.size !== state.size) {
+      state.size = t.dataset.size; animateScale(sizeObj().scale);
+    } else if (t.dataset.inc) {
+      const id = t.dataset.inc; state.items[id] = Math.min(MAX_PORTIONS, (state.items[id] || 0) + 1);
+      jar?.setPortions(id, state.items[id]);
+    } else if (t.dataset.dec) {
+      const id = t.dataset.dec; state.items[id] = Math.max(0, (state.items[id] || 0) - 1);
+      jar?.setPortions(id, state.items[id]);
+    }
+    refresh();
+  });
+  $('#clearIng').addEventListener('click', () => { state.items = {}; jar?.clearAll(); refresh(); });
+  $('#mixName').addEventListener('input', e => { state.name = e.target.value.trim(); });
+
+  async function addToCart(btn) {
+    const { total } = price();
+    const h = HONEY_TYPES.find(x => x.id === state.honey), s = sizeObj();
+    const extras = Object.entries(state.items).filter(([, n]) => n).map(([id, n]) => `${INGREDIENTS[id].name}×${n}`);
+    const name = state.name ? `خلطة «${state.name}»` : 'خلطتي الخاصة';
+    const details = `${h.name} · ${s.name}${extras.length ? ' · ' + extras.join('، ') : ''}`;
+    const key = 'mix-' + [state.honey, state.size, ...Object.entries(state.items).filter(([, n]) => n).map(([k, n]) => k + n), state.name].join('-');
+    let img = null;
+    if (jar) {
+      jar.openLid(false);   // نسكّر البرطمان قبل الإضافة
+      await new Promise(r => setTimeout(r, 850));
+      img = viewer.snapshot();
+    }
+    await cart.add({ key, name, price: total, details, img }, $('#mixStage'));
+    if (jar) setTimeout(() => jar.openLid(true), 1200);
+  }
+  $('#addMix').addEventListener('click', e => addToCart(e.currentTarget));
+  $('#addMix2').addEventListener('click', e => addToCart(e.currentTarget));
+
+  refresh();
+</script>
+</body>
+</html>

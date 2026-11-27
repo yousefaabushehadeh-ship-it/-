@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>المتجر | بيي هاوس — Bee House</title>
+  <meta name="description" content="تسوّق عسل السدر والزعتر والحمضيات وخلطات المنحل ومنتجات النحل من بيي هاوس.">
+  <meta name="theme-color" content="#ffc21a">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<main>
+  <section class="page-hero">
+    <div class="container reveal">
+      <span class="eyebrow">المتجر</span>
+      <h1>عسل المنحل ومنتجاته</h1>
+      <p>منتجاتنا الأساسية كما نعبّئها في المنحل — أو اصنع خلطتك الخاصة بالطريقة اللي بتحبها.</p>
+      <div class="hero-cta" style="justify-content:center">
+        <a class="btn" href="#products">منتجات المنحل</a>
+        <a class="btn btn-ghost" href="mix.html">اصنع خلطتك ✨</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="products">
+    <div class="container">
+      <div class="filters" id="filters"></div>
+      <div class="products" id="grid"></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="mix-banner reveal">
+        <div>
+          <span class="eyebrow">ما لقيت اللي ببالك؟</span>
+          <h2>اصنع خلطتك بنفسك</h2>
+          <p>اختار العسل، والمكسرات، وحبوب اللقاح، والغذاء الملكي… وشوف برطمانك يتعبّى قدامك.</p>
+          <a class="btn btn-yellow" href="mix.html">افتح صانع الخلطات</a>
+        </div>
+        <div class="floaters" aria-hidden="true" style="height:240px">
+          <span style="top:8%;right:18%">🍯</span>
+          <span style="top:40%;right:60%;animation-delay:-1s">🌰</span>
+          <span style="top:62%;right:20%;animation-delay:-2s">🥜</span>
+          <span style="top:10%;right:72%;animation-delay:-3s">🐝</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { initLayout } from './js/main.js';
+  import { PRODUCTS, CATEGORIES } from './js/data.js';
+  import { mountProducts } from './js/products.js';
+
+  initLayout();
+  const grid = document.getElementById('grid');
+  const filters = document.getElementById('filters');
+  let current = CATEGORIES.some(c => c.id === location.hash.slice(1)) ? location.hash.slice(1) : 'all';
+  filters.innerHTML = CATEGORIES.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join('');
+  const apply = () => {
+    filters.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.cat === current));
+    grid.querySelectorAll('.product').forEach(el => { el.hidden = current !== 'all' && el.dataset.cat !== current; });
+  };
+  filters.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    current = b.dataset.cat; history.replaceState(null, '', current === 'all' ? '#products' : '#' + current); apply();
+  });
+  mountProducts(grid, PRODUCTS);
+  apply();
+  if (current !== 'all') document.getElementById('products').scrollIntoView();
+</script>
+</body>
+</html>

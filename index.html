@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>بيي هاوس | Bee House — عسل طبيعي من منحل العائلة</title>
+  <meta name="description" content="بيي هاوس: عسل طبيعي ومنتجات نحل من منحل عائلي. اختر من منتجاتنا أو اصنع خلطتك الخاصة بالعسل والمكسرات وحبوب اللقاح والغذاء الملكي.">
+  <meta name="theme-color" content="#ffc21a">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+
+<main>
+  <!-- الهيرو -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="reveal">
+        <span class="eyebrow">🐝 من منحل العائلة إلى بيتك</span>
+        <h1>عسل <span class="stroke">حقيقي</span><br>بطعم الطبيعة</h1>
+        <p class="lead">في بيي هاوس نربّي النحل بصبر ونقطف العسل في موسمه فقط. اختر من عسلنا الصافي، أو اصنع خلطتك الخاصة بالمكسرات وحبوب اللقاح والغذاء الملكي.</p>
+        <div class="hero-cta">
+          <a class="btn" href="shop.html">تسوّق الآن</a>
+          <a class="btn btn-ghost" href="mix.html">اصنع خلطتك ✨</a>
+        </div>
+        <div class="hero-badges">
+          <div>100%<small>طبيعي بدون إضافات</small></div>
+          <div>+30<small>سنة خبرة في المنحل</small></div>
+          <div>6<small>أنواع عسل موسمية</small></div>
+        </div>
+      </div>
+      <div class="hero-stage reveal d2">
+        <div class="stage-3d" id="heroStage"></div>
+        <span class="drag-hint">↔ اسحب لتدوير البرطمان</span>
+      </div>
+    </div>
+  </section>
+  <svg class="drip" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v10c-30 0-40 8-46 22s-20 16-24 0-6-22-40-22-60 0-90 0-34 30-50 34-22-12-26-24-20-10-60-10H860c-30 0-36 14-40 30s-22 22-26 0-20-30-60-30H520c-30 0-30 12-34 28s-26 26-30 2-16-30-56-30H210c-30 0-36 20-40 36s-20 14-24-4-18-32-60-32H0z"/></svg>
+
+  <!-- المميزات -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">ليش بيي هاوس؟</span>
+        <h2>من الخلية إلى ملعقتك… بدون وسطاء</h2>
+        <p>كل برطمان يخرج من منحلنا يحمل اسم الموسم والمرعى الذي جاء منه.</p>
+      </div>
+      <div class="features">
+        <div class="feature reveal"><div class="ico">🌿</div><h3>طبيعي 100%</h3><p>بدون سكر أو تسخين أو فلترة صناعية. عسل كما صنعته النحلة.</p></div>
+        <div class="feature reveal d1"><div class="ico">🏡</div><h3>منحل عائلي</h3><p>ثلاثة أجيال تعتني بالخلايا وتتنقل بها بين المراعي.</p></div>
+        <div class="feature reveal d2"><div class="ico">🔬</div><h3>مفحوص مخبرياً</h3><p>نفحص كل قطفة للتأكد من النقاء والجودة قبل التعبئة.</p></div>
+        <div class="feature reveal d3"><div class="ico">🚚</div><h3>توصيل لبيتك</h3><p>تغليف آمن وتوصيل سريع، ومجاني للطلبات الكبيرة.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- منتجات مختارة -->
+  <section class="section cream-bg">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">منتجات المنحل</span>
+        <h2>الأكثر حباً عند زبائننا</h2>
+        <p>حرّك الماوس فوق البرطمان لتشوفه من كل الزوايا.</p>
+      </div>
+      <div class="products" id="featured"></div>
+      <div class="center mt"><a class="btn" href="shop.html">كل المنتجات ←</a></div>
+    </div>
+  </section>
+
+  <!-- اصنع خلطتك -->
+  <section class="section">
+    <div class="container">
+      <div class="mix-banner reveal">
+        <div>
+          <span class="eyebrow">جديد ✨</span>
+          <h2>اصنع خلطتك الخاصة</h2>
+          <p>اختار نوع العسل، وضيف اللي بتحبه من المكسرات ومنتجات النحل، وشوف الخلطة تتكوّن قدامك بالثلاثي الأبعاد.</p>
+          <ul class="mix-steps">
+            <li><b>1</b> اختر نوع العسل وحجم البرطمان</li>
+            <li><b>2</b> أضف المكسرات: لوز، جوز، بندق، فستق، كاجو</li>
+            <li><b>3</b> أضف حبوب اللقاح، الغذاء الملكي، العكبر أو الشهد</li>
+            <li><b>4</b> سمِّ خلطتك واطلبها!</li>
+          </ul>
+          <a class="btn btn-yellow" href="mix.html">ابدأ الخلطة الآن</a>
+        </div>
+        <div class="floaters" aria-hidden="true">
+          <span style="top:8%;right:18%">🍯</span>
+          <span style="top:30%;right:60%;animation-delay:-1s">🌰</span>
+          <span style="top:58%;right:28%;animation-delay:-2s">🥜</span>
+          <span style="top:12%;right:72%;animation-delay:-3s">🐝</span>
+          <span style="top:70%;right:70%;animation-delay:-1.5s">🌼</span>
+          <span style="top:42%;right:8%;animation-delay:-2.5s">🟡</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- لمحة من القصة -->
+  <section class="section" style="padding-top:20px">
+    <div class="container split">
+      <div class="photo-hex reveal">
+        <img class="big-logo" src="assets/logo.svg" alt="شعار بيي هاوس">
+        <span class="year">منذ 1992</span>
+      </div>
+      <div class="reveal d1">
+        <span class="eyebrow">قصتنا</span>
+        <h2 style="font-size:clamp(28px,4vw,42px)">بدأت بخمس خلايا… وحلم</h2>
+        <p>بدأ الجد بخمس خلايا خشبية في طرف بستان الزيتون. كان يقول: «النحلة ما بتستعجل، وإحنا كمان». ومن يومها صار الصبر سر عسلنا.</p>
+        <p>اليوم، تعتني العائلة بمئات الخلايا تتنقل بين مراعي السدر والزعتر والحمضيات، وما زلنا نقطف العسل بنفس الطريقة: باليد، وفي موسمه.</p>
+        <a class="btn btn-ghost" href="story.html">اقرأ قصة المنحل ←</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { initLayout } from './js/main.js';
+  import { PRODUCTS } from './js/data.js';
+  import { mountProducts } from './js/products.js';
+  import { JarViewer, HoneyJar, webglAvailable } from './js/jar3d.js';
+
+  initLayout();
+
+  const stage = document.getElementById('heroStage');
+  if (webglAvailable()) {
+    await document.fonts.ready.catch(() => {});
+    const viewer = new JarViewer(stage, { controls: true, autoRotate: true, bees: 4, hexes: true, camera: [0, 2.4, 8.2], target: [0, 1.6, 0] });
+    viewer.controls.enableZoom = false;
+    const jar = new HoneyJar({ honey: '#c8701a', label: 'عسل طبيعي 100%', labelSub: 'من منحل العائلة' });
+    jar.setPortions('comb', 1, { animate: false });
+    viewer.setJar(jar);
+    // الغطاء جنب البرطمان ← نصب العسل ← نسكّر الغطاء
+    jar.lid.position.copy(jar.lidOpen); jar.lid.rotation.copy(jar.lidOpenRot);
+    jar.fillFromEmpty(2.2, () => jar.openLid(false));
+  } else {
+    stage.innerHTML = '<div class="fallback-jar"><img src="assets/logo.svg" alt=""></div>';
+  }
+
+  const featured = ['p-sidr', 'p-nuts', 'p-energy', 'p-comb'].map(id => PRODUCTS.find(p => p.id === id));
+  mountProducts(document.getElementById('featured'), featured);
+</script>
+</body>
+</html>
