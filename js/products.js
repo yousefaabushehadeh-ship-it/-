@@ -32,19 +32,6 @@ export async function mountProducts(grid, list = PRODUCTS) {
     const p = PRODUCTS.find(x => x.id === b.dataset.add);
     cart.add({ id: p.id, name: p.name, price: p.price, details: p.size, img: images[p.id] }, b.closest('.product').querySelector('.media'));
   });
-  // ميلان ثلاثي الأبعاد للصورة مع حركة الماوس
-  grid.addEventListener('pointermove', e => {
-    const m = e.target.closest('.media'); if (!m) return;
-    const r = m.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    const img = m.querySelector('img');
-    if (img) img.style.transform = `rotateY(${x * 22}deg) rotateX(${-y * 14}deg) scale(1.06)`;
-  });
-  grid.addEventListener('pointerout', e => {
-    const m = e.target.closest('.media'); if (!m || m.contains(e.relatedTarget)) return;
-    const img = m.querySelector('img'); if (img) img.style.transform = '';
-  });
-
   if (!webglAvailable()) return;
   try { await document.fonts.ready; } catch {}
   // نرسم الصور واحدة واحدة حتى لا تتجمد الصفحة

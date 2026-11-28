@@ -14,19 +14,19 @@ export const CONFIG = {
 // أنواع العسل (تُستخدم في المنتجات وفي "اصنع خلطتك")
 // color = لون العسل في المجسم الثلاثي الأبعاد
 export const HONEY_TYPES = [
-  { id: 'sidr',    name: 'عسل السدر',          note: 'قوي، كراميلي، من أشجار السدر الجبلية', color: '#9a4a12', price: 120 },
-  { id: 'thyme',   name: 'عسل الزعتر البري',   note: 'عطري بنكهة الأعشاب ودافئ',             color: '#c2741a', price: 95  },
-  { id: 'citrus',  name: 'عسل زهر الحمضيات',   note: 'فاتح، زهري، بنفحة برتقال',              color: '#f0b12e', price: 75  },
-  { id: 'wild',    name: 'عسل الزهور البرية',  note: 'متوازن، من مراعي الربيع',               color: '#dc8d1c', price: 70  },
-  { id: 'thorn',   name: 'عسل الشوكيات',       note: 'ذهبي غامق، كثيف وغني',                  color: '#b05f16', price: 90  },
-  { id: 'acacia',  name: 'عسل السمر',          note: 'رقيق جداً وبطيء التبلور',               color: '#f4cc5e', price: 85  },
+  { id: 'sidr',    name: 'عسل السدر',          note: 'قوي، كراميلي، من أشجار السدر الجبلية', color: '#a4560f', price: 120 },
+  { id: 'thyme',   name: 'عسل الزعتر البري',   note: 'عطري بنكهة الأعشاب ودافئ',             color: '#c97a16', price: 95  },
+  { id: 'citrus',  name: 'عسل زهر الحمضيات',   note: 'فاتح، زهري، بنفحة برتقال',              color: '#eaa823', price: 75  },
+  { id: 'wild',    name: 'عسل الزهور البرية',  note: 'متوازن، من مراعي الربيع',               color: '#dd921b', price: 70  },
+  { id: 'thorn',   name: 'عسل الشوكيات',       note: 'ذهبي غامق، كثيف وغني',                  color: '#b9681a', price: 90  },
+  { id: 'acacia',  name: 'عسل السمر',          note: 'رقيق جداً وبطيء التبلور',               color: '#efbf3c', price: 85  },
 ];
 
 // أحجام البرطمانات: factor = مضاعف السعر، scale = حجم المجسم
+// نفس مقاسات برطمانات المنحل الحقيقية
 export const SIZES = [
-  { id: 's', name: '250 غم', factor: 0.3, scale: 0.82 },
-  { id: 'm', name: '500 غم', factor: 0.55, scale: 0.95 },
-  { id: 'l', name: '1 كغم',  factor: 1,   scale: 1.08 },
+  { id: 'm', name: '500 غم', factor: 0.55 },
+  { id: 'l', name: '1 كغم',  factor: 1 },
 ];
 
 // الإضافات — price = سعر الحصة الواحدة (لبرطمان 1 كغم، ويتناسب مع الحجم)
@@ -66,25 +66,25 @@ export const MAX_PORTIONS = 3; // أقصى عدد حصص لكل إضافة
 // jar = إعدادات صورة المجسم الثلاثي الأبعاد للمنتج
 export const PRODUCTS = [
   { id: 'p-sidr',   cat: 'pure',  name: 'عسل السدر الجبلي',     desc: 'من خلايانا في الجبال، يُقطف مرة واحدة في الخريف.', price: 120, size: '1 كغم', badge: 'الأكثر طلباً',
-    jar: { honey: '#9a4a12' } },
+    jar: { honey: '#a4560f' } },
   { id: 'p-thyme',  cat: 'pure',  name: 'عسل الزعتر البري',     desc: 'نكهة عطرية دافئة من مراعي الزعتر في أوائل الصيف.', price: 95, size: '1 كغم',
-    jar: { honey: '#c2741a' } },
+    jar: { honey: '#c97a16' } },
   { id: 'p-citrus', cat: 'pure',  name: 'عسل زهر الحمضيات',     desc: 'عسل فاتح وزهري من بيارات البرتقال والليمون.', price: 75, size: '1 كغم',
-    jar: { honey: '#f0b12e' } },
+    jar: { honey: '#eaa823' } },
   { id: 'p-wild',   cat: 'pure',  name: 'عسل الزهور البرية',    desc: 'خلاصة ربيع كامل من عشرات الأزهار البرية.', price: 70, size: '1 كغم',
-    jar: { honey: '#dc8d1c' } },
+    jar: { honey: '#dd921b' } },
   { id: 'p-nuts',   cat: 'mix',   name: 'خلطة البيت بالمكسرات', desc: 'عسل الزهور البرية مع لوز وجوز وبندق محمّص.', price: 110, size: '1 كغم', badge: 'خلطة العائلة',
-    jar: { honey: '#dc8d1c', items: { almond: 2, walnut: 2, hazelnut: 2 } } },
+    jar: { honey: '#dd921b', items: { almond: 2, walnut: 2, hazelnut: 2 } } },
   { id: 'p-energy', cat: 'mix',   name: 'خلطة الطاقة',          desc: 'عسل السدر مع غذاء ملكي وحبوب لقاح — لبداية يوم قوية.', price: 165, size: '500 غم',
-    jar: { honey: '#9a4a12', items: { royaljelly: 2, pollen: 2 } } },
+    jar: { honey: '#a4560f', items: { royaljelly: 2, pollen: 2 } } },
   { id: 'p-pist',   cat: 'mix',   name: 'عسل بالفستق الحلبي',   desc: 'عسل السمر الفاتح مع فستق حلبي كامل.', price: 130, size: '500 غم',
-    jar: { honey: '#f4cc5e', items: { pistachio: 3 } } },
+    jar: { honey: '#efbf3c', items: { pistachio: 3 } } },
   { id: 'p-comb',   cat: 'bee',   name: 'عسل بقطع الشهد',        desc: 'شهد طبيعي كما هو من الإطار، مغمور بعسل الزهور.', price: 140, size: '1 كغم',
     jar: { honey: '#e29a26', items: { comb: 2 } } },
-  { id: 'p-pollen', cat: 'bee',   name: 'حبوب لقاح صافية',       desc: 'حبوب لقاح مجففة بلطف، غنية بالبروتين.', price: 60, size: '250 غم',
+  { id: 'p-pollen', cat: 'bee',   name: 'حبوب لقاح صافية',       desc: 'حبوب لقاح مجففة بلطف، غنية بالبروتين.', price: 110, size: '500 غم',
     jar: { honey: null, pollenFill: true } },
   { id: 'p-prop',   cat: 'bee',   name: 'عسل بالعكبر',           desc: 'عسل الزعتر مع قطع العكبر الطبيعي — داعم للمناعة.', price: 115, size: '500 غم',
-    jar: { honey: '#c2741a', items: { propolis: 3 } } },
+    jar: { honey: '#c97a16', items: { propolis: 3 } } },
 ];
 
 export const CATEGORIES = [

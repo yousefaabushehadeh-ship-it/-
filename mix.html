@@ -80,7 +80,7 @@
     </button>`).join('');
   $('#sizeOpts').innerHTML = SIZES.map(s => `
     <button class="size-opt" data-size="${s.id}">
-      <span class="jar-ico" style="width:${18 * s.scale + 4}px;height:${26 * s.scale + 4}px"></span>${s.name}
+      <span class="jar-ico" style="width:${s.id === 'l' ? 26 : 21}px;height:${s.id === 'l' ? 40 : 29}px"></span>${s.name}
     </button>`).join('');
   $('#ingOpts').innerHTML = INGREDIENT_GROUPS.map(g => `
     <div class="group-name">${g.name}</div>
@@ -105,12 +105,11 @@
 
   if (has3D) {
     await document.fonts.ready.catch(() => {});
-    viewer = new JarViewer($('#mixStage'), { controls: true, bees: 2, camera: [0, 3.4, 8.4], target: [0, 1.5, 0] });
-    jar = new HoneyJar({ honey: honeyColor(), label: 'خلطتي الخاصة', labelSub: 'صُنعت بحب' });
-    jar.scale.setScalar(sizeObj().scale);
-    viewer.setJar(jar);
-    jar.lid.position.copy(jar.lidOpen); jar.lid.rotation.copy(jar.lidOpenRot);
-    jar.fillFromEmpty(1.8);
+    const narrow = matchMedia('(max-width: 960px)').matches;   // على الموبايل نرفع البرطمان فوق شريط السعر
+    viewer = new JarViewer($('#mixStage'), { controls: true, bees: 2, camera: narrow ? [0, 2.2, 9.6] : [0, 2.7, 8.4], target: narrow ? [0.25, 0.95, 0] : [0.25, 1.3, 0], beeRadius: [2.2, 2.8] });
+    jar = viewer.addJar(new HoneyJar({ honey: honeyColor(), size: state.size, pill: 'خلطتي الخاصة', weight: sizeObj().name, open: true }));
+    jar.fillFromEmpty(2.2);
+    window.__beeJar = jar; // للتجربة من المتصفح
     // صور الإضافات ثلاثية الأبعاد
     for (const id of Object.keys(INGREDIENTS)) {
       await new Promise(r => requestAnimationFrame(r));
@@ -121,11 +120,9 @@
     document.querySelectorAll('[data-thumb]').forEach(i => { i.src = 'assets/logo.svg'; });
   }
 
-  function animateScale(to) {
-    if (!jar) return;
-    const from = jar.scale.x;
-    jar.tween(0.6, t => { const e = 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); jar.scale.setScalar(from + (to - from) * e); });
-  }
+  const labelText = () => state.name || 'خلطتي الخاصة';
+  let labelT;
+  const updateLabel = () => { clearTimeout(labelT); labelT = setTimeout(() => jar?.setLabel(labelText(), sizeObj().name), 250); };
 
   // ---------- التسعير ----------
   function price() {
@@ -168,7 +165,7 @@
     if (t.dataset.honey && t.dataset.honey !== state.honey) {
       state.honey = t.dataset.honey; jar?.setHoney(honeyColor());
     } else if (t.dataset.size && t.dataset.size !== state.size) {
-      state.size = t.dataset.size; animateScale(sizeObj().scale);
+      state.size = t.dataset.size; jar?.setSize(state.size); updateLabel();
     } else if (t.dataset.inc) {
       const id = t.dataset.inc; state.items[id] = Math.min(MAX_PORTIONS, (state.items[id] || 0) + 1);
       jar?.setPortions(id, state.items[id]);
@@ -179,9 +176,11 @@
     refresh();
   });
   $('#clearIng').addEventListener('click', () => { state.items = {}; jar?.clearAll(); refresh(); });
-  $('#mixName').addEventListener('input', e => { state.name = e.target.value.trim(); });
+  $('#mixName').addEventListener('input', e => { state.name = e.target.value.trim(); updateLabel(); });
 
+  let busy = false;
   async function addToCart(btn) {
+    if (busy) return; busy = true; setTimeout(() => { busy = false; }, 2600);
     const { total } = price();
     const h = HONEY_TYPES.find(x => x.id === state.honey), s = sizeObj();
     const extras = Object.entries(state.items).filter(([, n]) => n).map(([id, n]) => `${INGREDIENTS[id].name}×${n}`);
@@ -190,12 +189,12 @@
     const key = 'mix-' + [state.honey, state.size, ...Object.entries(state.items).filter(([, n]) => n).map(([k, n]) => k + n), state.name].join('-');
     let img = null;
     if (jar) {
-      jar.openLid(false);   // نسكّر البرطمان قبل الإضافة
-      await new Promise(r => setTimeout(r, 850));
+      // نسكّر البرطمان بلفّة الغطاء قبل ما ينضاف للسلة
+      await new Promise(r => jar.setOpen(false, { onDone: r }));
       img = viewer.snapshot();
     }
     await cart.add({ key, name, price: total, details, img }, $('#mixStage'));
-    if (jar) setTimeout(() => jar.openLid(true), 1200);
+    if (jar) setTimeout(() => jar.setOpen(true), 1400);
   }
   $('#addMix').addEventListener('click', e => addToCart(e.currentTarget));
   $('#addMix2').addEventListener('click', e => addToCart(e.currentTarget));

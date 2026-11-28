@@ -103,7 +103,7 @@
   <section class="section" style="padding-top:20px">
     <div class="container split">
       <div class="photo-hex reveal">
-        <img class="big-logo" src="assets/logo.svg" alt="شعار بيي هاوس">
+        <img class="photo" src="assets/photos/jars.jpg" alt="برطمانات عسل بيي هاوس" loading="lazy">
         <span class="year">منذ 1992</span>
       </div>
       <div class="reveal d1">
@@ -121,21 +121,26 @@
   import { initLayout } from './js/main.js';
   import { PRODUCTS } from './js/data.js';
   import { mountProducts } from './js/products.js';
-  import { JarViewer, HoneyJar, webglAvailable } from './js/jar3d.js';
+  import { JarViewer, HoneyJar, webglAvailable, makeDipper, makePuddle, makeCombSlab } from './js/jar3d.js';
 
   initLayout();
 
   const stage = document.getElementById('heroStage');
   if (webglAvailable()) {
     await document.fonts.ready.catch(() => {});
-    const viewer = new JarViewer(stage, { controls: true, autoRotate: true, bees: 4, hexes: true, camera: [0, 2.4, 8.2], target: [0, 1.6, 0] });
+    // مشهد زي صورة المنتج: برطمان كيلو مسكّر + نص كيلو مفتوح والعسل ينزل فيه
+    const viewer = new JarViewer(stage, { controls: true, bees: 3, camera: [0.9, 2.9, 10.6], target: [0.25, 1.45, 0], beeCenter: { x: 0.3, z: 0 }, beeRadius: [2.4, 3.1] });
     viewer.controls.enableZoom = false;
-    const jar = new HoneyJar({ honey: '#c8701a', label: 'عسل طبيعي 100%', labelSub: 'من منحل العائلة' });
-    jar.setPortions('comb', 1, { animate: false });
-    viewer.setJar(jar);
-    // الغطاء جنب البرطمان ← نصب العسل ← نسكّر الغطاء
-    jar.lid.position.copy(jar.lidOpen); jar.lid.rotation.copy(jar.lidOpenRot);
-    jar.fillFromEmpty(2.2, () => jar.openLid(false));
+    const big = viewer.addJar(new HoneyJar({ honey: '#dd921b', size: 'l', weight: '1 كغم' }));
+    big.position.set(-0.75, 0, -0.2); big.rotation.y = 0.25;
+    const small = viewer.addJar(new HoneyJar({ honey: '#dd921b', size: 'm', weight: '500 غم', open: true }));
+    small.position.set(1.25, 0, 0.55); small.rotation.y = -0.35;
+    const dipper = makeDipper();
+    dipper.rotation.set(0, -0.45, Math.PI / 2 - 0.06); dipper.position.set(0.15, 0.17, 2.05);
+    viewer.scene.add(dipper);
+    const puddle = makePuddle('#dd921b'); puddle.position.set(-0.55, 0.002, 2.05); viewer.scene.add(puddle);
+    const comb = makeCombSlab(); comb.rotation.set(-Math.PI / 2 + 0.55, 0, 0.45); comb.position.set(2.1, 0.45, 1.6); viewer.scene.add(comb);
+    small.fillFromEmpty(3, () => small.pour(0, { forever: true, x: 0.08, z: 0.05 }));
   } else {
     stage.innerHTML = '<div class="fallback-jar"><img src="assets/logo.svg" alt=""></div>';
   }
