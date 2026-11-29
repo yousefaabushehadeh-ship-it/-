@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>لوحة التحكم | بيي هاوس</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { background: var(--cream); }
+    .top { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--yellow); }
+    .top .container { display: flex; align-items: center; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
+    .top img { width: 38px; height: 38px; background: var(--yellow); border-radius: 50%; padding: 4px; }
+    .top h1 { font-size: 20px; margin: 0; flex: 1; }
+    .top .btn { border-color: var(--yellow); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 18px; }
+    .panel { display: none; }
+    .panel.on { display: block; }
+    .card { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+    .card h3 { margin-bottom: 12px; }
+    .hint { color: var(--muted); font-size: 15px; margin-bottom: 16px; }
+    .banner { background: var(--yellow); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 16px; margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .banner span { flex: 1; font-weight: 700; }
+    .prod { display: grid; grid-template-columns: 170px 1fr; gap: 18px; }
+    @media (max-width: 640px) { .prod { grid-template-columns: 1fr; } }
+    .pic { position: relative; aspect-ratio: 4 / 4.4; border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--yellow-2) var(--hex); display: grid; place-items: center; text-align: center; font-size: 14px; color: var(--muted); }
+    .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .pic-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pic-actions .btn { padding: 6px 12px; font-size: 13px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    .grid4 { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0 14px; }
+    @media (max-width: 640px) { .grid2, .grid4 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { font-size: 14px; }
+    .input { width: 100%; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .danger { color: #a3261b; border-color: #a3261b; }
+    .txt { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+    .txt small { color: var(--muted); }
+    .txt textarea { resize: vertical; min-height: 44px; }
+    .txt.changed textarea { outline: 3px solid var(--yellow); }
+    .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .mini { display: grid; grid-template-columns: 2fr 3fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+    @media (max-width: 640px) { .mini { grid-template-columns: 1fr 1fr; } }
+    .steps { padding-inline-start: 20px; }
+    .steps li { margin-bottom: 6px; }
+    #log { white-space: pre-wrap; font-size: 14px; color: var(--ink-2); }
+    .hidden-file { display: none; }
+  </style>
+</head>
+<body>
+<header class="top">
+  <div class="container">
+    <img src="assets/logo.svg" alt="">
+    <h1>لوحة تحكم بيي هاوس</h1>
+    <a class="btn btn-sm btn-ghost" style="color:var(--yellow)" href="index.html?preview=1" target="_blank" id="previewBtn">👁️ معاينة</a>
+    <button class="btn btn-sm btn-yellow" id="publishTop">🚀 نشر التعديلات</button>
+  </div>
+</header>
+
+<main class="container" data-no-edit style="padding-bottom:80px">
+  <div class="banner" id="draftBanner" hidden>
+    <span>عندك تعديلات محفوظة على هذا الجهاز وما انتشرت لسا على الموقع.</span>
+    <button class="btn btn-sm btn-ghost" id="discard">تجاهل التعديلات والرجوع للمنشور</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="chip active" data-tab="products">🍯 المنتجات</button>
+    <button class="chip" data-tab="texts">✏️ النصوص والصور</button>
+    <button class="chip" data-tab="mix">🥜 أسعار الخلطة</button>
+    <button class="chip" data-tab="settings">⚙️ الإعدادات</button>
+    <button class="chip" data-tab="publish">🚀 النشر</button>
+  </div>
+
+  <!-- المنتجات -->
+  <section class="panel on" id="tab-products">
+    <p class="hint">عدّل اسم المنتج، الوصف، السعر والصورة. لتغيير الصورة اضغط «رفع صورة» واختار صورة من جهازك أو موبايلك (بتتصغّر تلقائياً).</p>
+    <div id="prodList"></div>
+    <button class="btn btn-yellow" id="addProd">+ إضافة منتج جديد</button>
+  </section>
+
+  <!-- النصوص والصور -->
+  <section class="panel" id="tab-texts">
+    <p class="hint">كل نصوص الموقع حسب الصفحة. عدّل أي نص مباشرة؛ النص المعدّل بيتلوّن بالأصفر. لو بدك ترجعه زي ما كان امسحه كله.</p>
+    <div id="textList">جاري التحميل…</div>
+  </section>
+
+  <!-- أسعار الخلطة -->
+  <section class="panel" id="tab-mix">
+    <div class="card">
+      <h3>أنواع العسل (سعر الكيلو)</h3>
+      <div id="honeyList"></div>
+    </div>
+    <div class="card">
+      <h3>الإضافات (سعر الحصة لبرطمان الكيلو)</h3>
+      <div id="ingList"></div>
+    </div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section class="panel" id="tab-settings">
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label>رقم واتساب المتجر (دولي بدون +، مثلاً 9627XXXXXXXX)</label><input class="input" data-cfg="whatsapp" inputmode="tel"></div>
+        <div class="field"><label>العملة</label><input class="input" data-cfg="currency"></div>
+        <div class="field"><label>رسوم التوصيل</label><input class="input" data-cfg="deliveryFee" type="number" min="0"></div>
+        <div class="field"><label>توصيل مجاني للطلبات فوق</label><input class="input" data-cfg="freeDeliveryOver" type="number" min="0"></div>
+        <div class="field"><label>اسم المتجر بالعربي</label><input class="input" data-cfg="storeName"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- النشر -->
+  <section class="panel" id="tab-publish">
+    <div class="card">
+      <h3>نشر التعديلات على الموقع</h3>
+      <p class="hint">التعديلات بتنحفظ تلقائياً على هذا الجهاز. لما تخلص اضغط «نشر» عشان تنحفظ بالموقع وتوصل لكل الزباين.</p>
+      <div class="grid2">
+        <div class="field"><label>مفتاح GitHub (Token)</label><input class="input" id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+        <div class="field"><label>المستودع</label><input class="input" id="ghRepo" dir="ltr"></div>
+        <div class="field"><label>الفرع (اتركه فاضي للفرع الأساسي)</label><input class="input" id="ghBranch" dir="ltr"></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-yellow" id="publish">🚀 نشر الآن</button>
+        <button class="btn btn-ghost" id="download">⬇️ تنزيل ملف content.json</button>
+      </div>
+      <p id="log"></p>
+    </div>
+    <div class="card">
+      <h3>أول مرة بس: كيف تجيب مفتاح GitHub</h3>
+      <ol class="steps">
+        <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="text-decoration:underline">صفحة إنشاء مفتاح جديد على GitHub</a>.</li>
+        <li>سمّيه مثلاً «Bee House admin»، وتحت Repository access اختار <b>Only select repositories</b> واختار مستودع الموقع.</li>
+        <li>تحت Permissions → Repository permissions خلّي <b>Contents</b> على <b>Read and write</b>.</li>
+        <li>اضغط Generate token، انسخ المفتاح والصقه فوق. بينحفظ على هذا الجهاز بس.</li>
+      </ol>
+      <p class="hint" style="margin:0">بدون مفتاح، بتقدر تنزّل ملف content.json وتحطه مكان القديم بمجلد الموقع وترفعه.</p>
+    </div>
+  </section>
+</main>
+
+<input type="file" accept="image/*" class="hidden-file" id="filePick">
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+  import { editableTexts, editableImages } from './js/editable.js';
+
+  const DRAFT_KEY = 'beehouse-draft-v1', GH_KEY = 'beehouse-gh-v1';
+  const PAGES = [['index.html', 'الصفحة الرئيسية'], ['story.html', 'قصتنا'], ['shop.html', 'المتجر'], ['mix.html', 'اصنع خلطتك']];
+  const CATS = [['pure', 'عسل صافي'], ['mix', 'خلطات المنحل'], ['bee', 'منتجات النحل']];
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+               set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+               del(k) { try { localStorage.removeItem(k); } catch {} } };
+
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000); }
+
+  const published = await fetch('content.json', { cache: 'no-cache' }).then(r => r.json());
+  let data = ls.get(DRAFT_KEY) || structuredClone(published);
+  data.texts ||= {}; data.images ||= {};
+  $('#draftBanner').hidden = !ls.get(DRAFT_KEY);
+
+  function save() {
+    if (!ls.set(DRAFT_KEY, data)) toast('⚠️ ما قدرنا نحفظ على الجهاز (الصور كبيرة كثير). انشر الآن عشان ما تضيع التعديلات.');
+    $('#draftBanner').hidden = false;
+  }
+
+  // ---------- تبويبات ----------
+  $('#tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('active', c === b));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + b.dataset.tab));
+  });
+
+  // ---------- الصور: تصغير قبل الحفظ ----------
+  async function compress(file, max = 1200) {
+    const bm = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  let pickCb = null;
+  function pickImage(cb) { pickCb = cb; $('#filePick').value = ''; $('#filePick').click(); }
+  $('#filePick').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f || !pickCb) return;
+    try { pickCb(await compress(f)); } catch { toast('ما قدرنا نقرأ الصورة، جرّب صورة ثانية'); }
+  });
+
+  // ---------- المنتجات ----------
+  function renderProducts() {
+    $('#prodList').innerHTML = data.products.map((p, i) => `
+      <div class="card prod" data-i="${i}">
+        <div>
+          <div class="pic">${p.image ? `<img src="${esc(p.image)}" alt="">` : 'بدون صورة<br>(بيظهر برطمان ثلاثي الأبعاد)'}</div>
+          <div class="pic-actions">
+            <button class="btn btn-yellow" data-act="upload">📷 رفع صورة</button>
+            ${p.image ? `<button class="btn btn-ghost" data-act="noimg">إزالة</button>` : ''}
+          </div>
+          <div class="field" style="margin-top:8px"><label>أو رابط صورة</label><input class="input" data-f="image" dir="ltr" value="${esc(p.image?.startsWith('data:') ? '' : p.image)}" placeholder="https://…"></div>
+        </div>
+        <div>
+          <div class="grid2">
+            <div class="field"><label>اسم المنتج</label><input class="input" data-f="name" value="${esc(p.name)}"></div>
+            <div class="field"><label>شارة (اختياري)</label><input class="input" data-f="badge" value="${esc(p.badge)}" placeholder="مثلاً: الأكثر طلباً"></div>
+          </div>
+          <div class="field"><label>الوصف</label><textarea class="input" rows="2" data-f="desc">${esc(p.desc)}</textarea></div>
+          <div class="grid2">
+            <div class="field"><label>السعر (${esc(data.config.currency)})</label><input class="input" type="number" min="0" data-f="price" value="${esc(p.price)}"></div>
+            <div class="field"><label>الحجم</label><input class="input" data-f="size" value="${esc(p.size)}"></div>
+            <div class="field"><label>القسم</label><select class="input" data-f="cat">${CATS.map(([id, n]) => `<option value="${id}" ${p.cat === id ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm btn-ghost" data-act="up" ${i ? '' : 'disabled'}>↑ لفوق</button>
+            <button class="btn btn-sm btn-ghost" data-act="down" ${i < data.products.length - 1 ? '' : 'disabled'}>↓ لتحت</button>
+            <button class="btn btn-sm btn-ghost danger" data-act="del">🗑️ حذف المنتج</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+  $('#prodList').addEventListener('input', e => {
+    const el = e.target.closest('[data-f]'); if (!el) return;
+    const p = data.products[+el.closest('[data-i]').dataset.i], f = el.dataset.f;
+    p[f] = f === 'price' ? +el.value : el.value.trim();
+    if (f === 'badge' && !p.badge) delete p.badge;
+    if (f === 'image') { if (!p.image) delete p.image; el.closest('.prod').querySelector('.pic').innerHTML = p.image ? `<img src="${esc(p.image)}" alt="">` : 'بدون صورة'; }
+    save();
+  });
+  $('#prodList').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('[data-i]').dataset.i, list = data.products;
+    const act = b.dataset.act;
+    if (act === 'upload') return pickImage(url => { list[i].image = url; save(); renderProducts(); toast('✓ تم تغيير الصورة'); });
+    if (act === 'noimg') delete list[i].image;
+    if (act === 'up') [list[i - 1], list[i]] = [list[i], list[i - 1]];
+    if (act === 'down') [list[i + 1], list[i]] = [list[i], list[i + 1]];
+    if (act === 'del') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'متأكد؟ اضغط مرة ثانية للحذف'; return; } list.splice(i, 1); }
+    save(); renderProducts();
+  });
+  $('#addProd').addEventListener('click', () => {
+    data.products.push({ id: 'p-' + Date.now().toString(36), cat: 'pure', name: 'منتج جديد', desc: '', price: 20, size: '1 كغم' });
+    save(); renderProducts();
+    document.querySelector('#prodList .card:last-child').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // ---------- النصوص والصور ----------
+  async function renderTexts() {
+    let html = '';
+    for (const [page, title] of PAGES) {
+      const doc = new DOMParser().parseFromString(await fetch(page, { cache: 'no-cache' }).then(r => r.text()), 'text/html');
+      const imgs = editableImages(doc, page), texts = editableTexts(doc, page);
+      html += `<div class="card"><h3>${title}</h3>`;
+      if (imgs.length) html += `<div class="imgs">${imgs.map(m => `
+        <div data-img="${m.key}" data-def="${esc(m.src)}">
+          <div class="pic"><img src="${esc(data.images[m.key] || m.src)}" alt=""></div>
+          <div class="pic-actions"><button class="btn btn-yellow" data-act="upimg">📷 تغيير الصورة</button>${data.images[m.key] ? '<button class="btn btn-ghost" data-act="resetimg">الأصلية</button>' : ''}</div>
+        </div>`).join('')}</div>`;
+      html += texts.map(t => {
+        const v = data.texts[t.key];
+        return `<label class="txt ${v != null ? 'changed' : ''}" data-key="${t.key}"><textarea class="input" rows="${Math.min(6, Math.ceil((v ?? t.text).length / 70) + (v ?? t.text).split('\n').length - 1)}" data-def="${esc(t.text)}">${esc(v ?? t.text)}</textarea></label>`;
+      }).join('');
+      html += '</div>';
+    }
+    $('#textList').innerHTML = html;
+  }
+  $('#textList').addEventListener('input', e => {
+    const ta = e.target; const row = ta.closest('[data-key]'); if (!row) return;
+    const key = row.dataset.key, v = ta.value.trim();
+    if (!v || v === ta.dataset.def) delete data.texts[key]; else data.texts[key] = v;
+    if (!v) ta.value = ta.dataset.def;
+    row.classList.toggle('changed', key in data.texts);
+    save();
+  });
+  $('#textList').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const box = b.closest('[data-img]'), key = box.dataset.img;
+    if (b.dataset.act === 'resetimg') { delete data.images[key]; save(); renderTexts(); return; }
+    pickImage(url => { data.images[key] = url; save(); renderTexts(); toast('✓ تم تغيير الصورة'); });
+  });
+
+  // ---------- أسعار الخلطة ----------
+  function renderMix() {
+    $('#honeyList').innerHTML = data.honeyTypes.map((h, i) => `
+      <div class="mini" data-h="${i}">
+        <input class="input" data-f="name" value="${esc(h.name)}">
+        <input class="input" data-f="note" value="${esc(h.note)}">
+        <input class="input" data-f="price" type="number" min="0" value="${h.price}">
+      </div>`).join('');
+    $('#ingList').innerHTML = data.ingredientGroups.map((g, gi) => g.items.map((it, ii) => `
+      <div class="mini" data-g="${gi}" data-ii="${ii}">
+        <input class="input" data-f="name" value="${esc(it.name)}">
+        <span style="color:var(--muted)">${esc(g.name)}</span>
+        <input class="input" data-f="price" type="number" min="0" value="${it.price}">
+      </div>`).join('')).join('');
+  }
+  $('#tab-mix').addEventListener('input', e => {
+    const el = e.target, f = el.dataset.f, row = el.closest('.mini');
+    const obj = row.dataset.h != null ? data.honeyTypes[+row.dataset.h] : data.ingredientGroups[+row.dataset.g].items[+row.dataset.ii];
+    obj[f] = f === 'price' ? +el.value : el.value.trim();
+    save();
+  });
+
+  // ---------- الإعدادات ----------
+  document.querySelectorAll('[data-cfg]').forEach(el => {
+    el.value = data.config[el.dataset.cfg] ?? '';
+    el.addEventListener('input', () => { data.config[el.dataset.cfg] = el.type === 'number' ? +el.value : el.value.trim(); save(); });
+  });
+
+  // ---------- النشر ----------
+  const gh = ls.get(GH_KEY) || {};
+  $('#ghToken').value = gh.token || '';
+  $('#ghRepo').value = gh.repo || 'yousefaabushehadeh-ship-it/-';
+  $('#ghBranch').value = gh.branch || '';
+  ['#ghToken', '#ghRepo', '#ghBranch'].forEach(s => $(s).addEventListener('input', () =>
+    ls.set(GH_KEY, { token: $('#ghToken').value.trim(), repo: $('#ghRepo').value.trim(), branch: $('#ghBranch').value.trim() })));
+
+  const log = m => { $('#log').textContent += m + '\n'; };
+  const b64 = str => { const bytes = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+
+  async function api(path, opts = {}) {
+    const r = await fetch(`https://api.github.com/repos/${$('#ghRepo').value.trim()}/${path}`, {
+      ...opts, headers: { Authorization: `Bearer ${$('#ghToken').value.trim()}`, Accept: 'application/vnd.github+json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    });
+    if (!r.ok && r.status !== 404) throw new Error(`${r.status} ${(await r.json().catch(() => ({}))).message || ''}`);
+    return r.status === 404 ? null : r.json();
+  }
+  async function putFile(path, base64, message) {
+    const branch = $('#ghBranch').value.trim();
+    const cur = await api(`contents/${path}${branch ? `?ref=${encodeURIComponent(branch)}` : ''}`);
+    return api(`contents/${path}`, { method: 'PUT', body: JSON.stringify({ message, content: base64, ...(cur?.sha ? { sha: cur.sha } : {}), ...(branch ? { branch } : {}) }) });
+  }
+
+  async function publish() {
+    if (!$('#ghToken').value.trim()) {
+      document.querySelector('[data-tab="publish"]').click();
+      toast('حط مفتاح GitHub أول (الشرح تحت)، أو نزّل ملف content.json');
+      return;
+    }
+    $('#log').textContent = '';
+    const btns = [$('#publish'), $('#publishTop')]; btns.forEach(b => b.disabled = true);
+    try {
+      const out = structuredClone(data);
+      // نرفع الصور الجديدة كملفات بدل ما تكون جوّا الملف
+      const uploads = [...out.products.map(p => [p, 'image']), ...Object.keys(out.images).map(k => [out.images, k])]
+        .filter(([o, k]) => o[k]?.startsWith('data:'));
+      let n = 0;
+      for (const [o, k] of uploads) {
+        const path = `assets/uploads/${Date.now().toString(36)}-${++n}.jpg`;
+        log(`رفع صورة ${n} من ${uploads.length}…`);
+        await putFile(path, o[k].split(',')[1], 'Admin: upload image');
+        o[k] = path;
+      }
+      log('حفظ المحتوى…');
+      await putFile('content.json', b64(JSON.stringify(out, null, 2) + '\n'), 'Admin: update site content');
+      data = out; ls.del(DRAFT_KEY); $('#draftBanner').hidden = true;
+      renderProducts(); renderTexts();
+      log('✓ تم النشر! الموقع بيتحدّث خلال دقيقة أو دقيقتين.');
+      toast('✓ تم النشر بنجاح 🎉');
+    } catch (err) {
+      log('✗ ما زبط النشر: ' + err.message + '\nتأكد من المفتاح واسم المستودع. تعديلاتك ما زالت محفوظة على هذا الجهاز.');
+      toast('ما زبط النشر، شوف التفاصيل بقسم النشر');
+      document.querySelector('[data-tab="publish"]').click();
+    } finally { btns.forEach(b => b.disabled = false); }
+  }
+  $('#publish').addEventListener('click', publish);
+  $('#publishTop').addEventListener('click', publish);
+
+  $('#download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
+    a.download = 'content.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  $('#discard').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'متأكد؟ اضغط مرة ثانية'; return; }
+    ls.del(DRAFT_KEY); location.reload();
+  });
+
+  renderProducts(); renderMix(); renderTexts();
+</script>
+</body>
+</html>

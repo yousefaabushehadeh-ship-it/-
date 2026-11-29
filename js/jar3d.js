@@ -338,8 +338,7 @@ export class HoneyJar extends THREE.Group {
     this.sizeId = size;
     const S = JAR_SIZES[size];
     this.d = dims(S.R, S.H);
-    this.level = this.d.fill;
-    this.levelTarget = this.d.fill;
+    this.level = this.levelTarget = honey ? this.d.fill : BASE + 0.001;   // بدون عسل = برطمان فاضي
     this.hm = new Float32Array(12 * 12);   // خريطة ارتفاعات لترتيب المكسرات من القاع
 
     this.glassMat = makeGlassMaterial();
@@ -496,12 +495,15 @@ export class HoneyJar extends THREE.Group {
         if (p.userData.settled) p.position.copy(p.userData.home);
       });
       this.applyDims(d);
-      this.level = this.levelTarget = d.fill + this.extraLevel(d);
+      this.level = this.levelTarget = this.targetLevel(d);
       this.placeCap(capWasOpen ? 1 : 0);
     };
     if (!animate) { run(1); this.rebuildHeightmap(); return; }
     this.tween(0.7, t => run(easeInOut(t)), () => this.rebuildHeightmap());
   }
+
+  // مستوى العسل المطلوب: فاضي لو ما في عسل، وإلا مليان + إزاحة الإضافات
+  targetLevel(d = this.d) { return this.hasHoney ? d.fill + this.extraLevel(d) : BASE + 0.001; }
 
   extraLevel(d = this.d) {
     // ارتفاع العسل يزيد شوي مع حجم الإضافات (إزاحة حقيقية)
@@ -515,9 +517,16 @@ export class HoneyJar extends THREE.Group {
 
   // ---------- العسل ----------
   setHoney(hex, { animate = true } = {}) {
-    if (!hex) { this.hasHoney = false; this.honeySide.visible = this.surface.visible = false; return; }
+    if (!hex) { this.hasHoney = false; this.honeySide.visible = this.surface.visible = false; this.level = this.levelTarget = BASE + 0.001; return; }
+    const wasEmpty = !this.hasHoney;
     this.hasHoney = true; this.honeySide.visible = this.surface.visible = true;
     const to = honeyLook(hex);
+    if (wasEmpty && animate) {
+      // برطمان فاضي: نلوّن العسل ونصبّه من فوق لحد ما يتعبّى
+      this.setHoney(hex, { animate: false });
+      this.fillFromEmpty(2.4);
+      return;
+    }
     if (!animate) {
       this.honeyMat.color.copy(to.color); this.honeyMat.attenuationColor.copy(to.atten); this.honeyMat.attenuationDistance = to.dist;
       this.streamMat.color.set(hex); this.streamMat.attenuationColor.set(hex);
@@ -559,7 +568,7 @@ export class HoneyJar extends THREE.Group {
   }
 
   fillFromEmpty(duration = 2.2, onDone) {
-    const target = this.levelTarget;
+    const target = this.targetLevel();
     this.level = this.levelTarget = BASE + 0.02;
     this.pour(duration + 0.3);
     this.tween(duration, t => { this.level = this.levelTarget = BASE + 0.02 + (target - BASE - 0.02) * easeOut(t); },
@@ -650,7 +659,7 @@ export class HoneyJar extends THREE.Group {
       if (animate) this.liftOut(p, removed++ * 0.03); else { this.remove(p); list.splice(list.indexOf(p), 1); }
     }
     if (removed) this.rebuildHeightmap();
-    if (!animate) this.level = this.levelTarget = this.d.fill + this.extraLevel();
+    if (!animate) this.level = this.levelTarget = this.targetLevel();
   }
 
   // برطمان مليان حبوب لقاح (بدون عسل)
@@ -711,7 +720,7 @@ export class HoneyJar extends THREE.Group {
             this.wave(entry.x, entry.z, isSmall ? 0.006 : Math.min(0.05, r * 0.22));
             if (!isSmall) this.spawnBubbles(entry, r);
           }
-          this.levelTarget = this.d.fill + this.extraLevel();
+          this.levelTarget = this.targetLevel();
         }
       } else {
         // غوص بطيء داخل العسل اللزج
@@ -748,13 +757,13 @@ export class HoneyJar extends THREE.Group {
       p.scale.copy(s0).multiplyScalar(Math.max(0.001, 1 - Math.max(0, t - 0.6) / 0.4));
       if (t > 0.3 && !p.userData.exited && this.hasHoney && p.position.y > this.level) {
         p.userData.exited = true; this.wave(p.position.x, p.position.z, 0.02);
-        this.levelTarget = this.d.fill + this.extraLevel();
+        this.levelTarget = this.targetLevel();
       }
     }, () => {
       this.remove(p);
       const list = this.pieces[p.userData.type];
       list.splice(list.indexOf(p), 1);
-      this.levelTarget = this.d.fill + this.extraLevel();
+      this.levelTarget = this.targetLevel();
     }, delay);
   }
 
