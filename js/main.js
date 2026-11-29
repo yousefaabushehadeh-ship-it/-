@@ -87,10 +87,24 @@ function cartShell() {
     <div class="modal-card">
       <div class="drawer-head"><h3 id="coTitle">إتمام الطلب</h3><button class="icon-btn" data-close-modal aria-label="إغلاق">×</button></div>
       <form id="coForm">
-        <div class="field"><label for="coName">الاسم</label><input class="input" id="coName" required autocomplete="name"></div>
-        <div class="field"><label for="coPhone">رقم الهاتف</label><input class="input" id="coPhone" required inputmode="tel" autocomplete="tel"></div>
-        <div class="field"><label for="coCity">المدينة</label><input class="input" id="coCity" required></div>
-        <div class="field"><label for="coAddr">العنوان بالتفصيل</label><input class="input" id="coAddr" required autocomplete="street-address"></div>
+        <label class="gift-toggle"><input type="checkbox" id="coGift"><span>🎁 أرسلها هدية لشخص ثاني</span></label>
+        <div class="field"><label for="coName" data-l="الاسم" data-g="اسمك (المُرسِل)">الاسم</label><input class="input" id="coName" required autocomplete="name"></div>
+        <div class="field"><label for="coPhone" data-l="رقم الهاتف" data-g="رقم هاتفك">رقم الهاتف</label><input class="input" id="coPhone" required inputmode="tel" autocomplete="tel"></div>
+        <div class="gift-box" id="giftWho" hidden>
+          <h4>🎁 لمين الهدية؟</h4>
+          <div class="field"><label for="gName">اسم المستلم</label><input class="input" id="gName"></div>
+          <div class="field"><label for="gPhone">رقم هاتف المستلم</label><input class="input" id="gPhone" inputmode="tel"></div>
+        </div>
+        <div class="field"><label for="coCity" data-l="المدينة" data-g="مدينة المستلم">المدينة</label><input class="input" id="coCity" required></div>
+        <div class="field"><label for="coAddr" data-l="العنوان بالتفصيل" data-g="عنوان المستلم بالتفصيل">العنوان بالتفصيل</label><input class="input" id="coAddr" required autocomplete="street-address"></div>
+        <div class="gift-box" id="giftMore" hidden>
+          <div class="field"><label for="gDate">يوم التوصيل</label><input class="input" id="gDate" type="date"></div>
+          <div class="field"><label for="gMsg">رسالة على كرت الهدية (اختياري)</label><textarea class="input" id="gMsg" rows="3" maxlength="200" placeholder="مثلاً: كل عام وإنت بخير يا أمي ❤️"></textarea></div>
+          <label class="gift-check"><input type="checkbox" id="gWrap" checked><span>تغليف هدية فاخر <b id="gWrapFee"></b></span></label>
+          <label class="gift-check"><input type="checkbox" id="gAnon"><span>من شخص مجهول (ما منكتب اسمك)</span></label>
+          <p class="note" style="margin:6px 0 0">ما بنحط الفاتورة ولا الأسعار مع الهدية، والمستلم ما بيدفع إشي.</p>
+          <div class="pay-box"><b>💳 الدفع مسبقاً بالتحويل</b><span id="gPay"></span><small>بعد ما ترسل الطلب، حوّل المبلغ وابعتلنا صورة التحويل على واتساب، وبنجهّز الهدية.</small></div>
+        </div>
         <div class="field"><label for="coNotes">ملاحظات (اختياري)</label><textarea class="input" id="coNotes" rows="2"></textarea></div>
         <ul class="summary-list" id="coSummary"></ul>
         <button class="btn btn-yellow btn-block" type="submit">إرسال الطلب عبر واتساب</button>
@@ -184,7 +198,8 @@ function render() {
     <div class="row"><span>المجموع</span><span>${money(sub)}</span></div>
     <div class="row"><span>التوصيل</span><span>${del ? money(del) : 'مجاني'}</span></div>
     <div class="row total"><span>الإجمالي</span><span>${money(sub + del)}</span></div>
-    <button class="btn btn-yellow btn-block" id="toCheckout">إتمام الطلب</button>`;
+    <button class="btn btn-yellow btn-block" id="toCheckout">إتمام الطلب</button>
+    <button class="btn btn-ghost btn-block" id="toGift" style="margin-top:8px">🎁 أرسلها هدية لشخص ثاني</button>`;
 }
 
 
@@ -197,10 +212,35 @@ function closeAll() {
   $('#overlay').classList.remove('show'); $('#checkout').classList.remove('show');
 }
 
-function openCheckout() {
-  const sub = cart.subtotal(), del = cart.delivery();
+// ---------------------------------------------------------------
+//  الهدية
+// ---------------------------------------------------------------
+const isGift = () => $('#coGift').checked;
+const wrapFee = () => (isGift() && $('#gWrap').checked ? +CONFIG.giftWrapFee || 0 : 0);
+
+function renderSummary() {
+  const sub = cart.subtotal(), del = cart.delivery(), wrap = wrapFee();
   $('#coSummary').innerHTML = cart.items.map(i => `<li><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></li>`).join('')
-    + `<li><span>التوصيل</span><span>${del ? money(del) : 'مجاني'}</span></li><li><span>الإجمالي</span><span>${money(sub + del)}</span></li>`;
+    + (wrap ? `<li><span>تغليف هدية</span><span>${money(wrap)}</span></li>` : '')
+    + `<li><span>التوصيل</span><span>${del ? money(del) : 'مجاني'}</span></li><li><span>الإجمالي</span><span>${money(sub + del + wrap)}</span></li>`;
+}
+
+function toggleGift() {
+  const g = isGift();
+  $('#giftWho').hidden = $('#giftMore').hidden = !g;
+  $('#gName').required = $('#gPhone').required = $('#gDate').required = g;
+  document.querySelectorAll('#coForm label[data-g]').forEach(l => { l.textContent = g ? l.dataset.g : l.dataset.l; });
+  // أقرب يوم توصيل: بكرة
+  const t = new Date(Date.now() + 864e5), d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  $('#gDate').min = d; if (!$('#gDate').value) $('#gDate').value = d;
+  $('#gPay').textContent = CONFIG.transferInfo || '';
+  $('#coForm .note.center').textContent = g ? 'الدفع مسبقاً بالتحويل · سنؤكد طلبك برسالة' : 'الدفع عند الاستلام · سنؤكد طلبك برسالة';
+  $('#gWrapFee').textContent = +CONFIG.giftWrapFee ? `(+${money(CONFIG.giftWrapFee)})` : '(مجاناً)';
+  renderSummary();
+}
+
+function openCheckout() {
+  renderSummary();
   $('#drawer').classList.remove('open');
   $('#checkout').classList.add('show');
   $('#overlay').classList.add('show');
@@ -210,19 +250,28 @@ function openCheckout() {
 function submitOrder(e) {
   e.preventDefault();
   const v = id => $(id).value.trim();
-  const sub = cart.subtotal(), del = cart.delivery();
+  const sub = cart.subtotal(), del = cart.delivery(), wrap = wrapFee(), gift = isGift();
   const lines = [
-    `طلب جديد من متجر ${CONFIG.storeName} 🐝`, '',
+    gift ? `🎁 طلب هدية جديد من متجر ${CONFIG.storeName} 🐝` : `طلب جديد من متجر ${CONFIG.storeName} 🐝`, '',
     ...cart.items.map(i => `• ${i.name} × ${i.qty} = ${money(i.price * i.qty)}${i.details ? `\n   (${i.details})` : ''}`),
-    '', `المجموع: ${money(sub)}`, `التوصيل: ${del ? money(del) : 'مجاني'}`, `الإجمالي: ${money(sub + del)}`, '',
-    `الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`,
+    '', `المجموع: ${money(sub)}`, ...(wrap ? [`تغليف هدية: ${money(wrap)}`] : []), `التوصيل: ${del ? money(del) : 'مجاني'}`, `الإجمالي: ${money(sub + del + wrap)}`, '',
+    ...(gift ? [
+      '— المُرسِل —', `الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, '',
+      '— المستلم —', `الاسم: ${v('#gName')}`, `الهاتف: ${v('#gPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`,
+      `يوم التوصيل: ${v('#gDate')}`, `تغليف هدية: ${$('#gWrap').checked ? 'نعم' : 'لا'}`,
+      $('#gAnon').checked ? 'الهدية من شخص مجهول (لا تذكروا اسم المرسل)' : `الهدية من: ${v('#coName')}`,
+      v('#gMsg') ? `رسالة الكرت: «${v('#gMsg')}»` : 'بدون رسالة كرت',
+      'بدون فاتورة أو أسعار مع الهدية',
+      '', `💳 الدفع: مسبقاً بالتحويل (${money(sub + del + wrap)})${CONFIG.transferInfo ? ` إلى: ${CONFIG.transferInfo}` : ''}`, 'رح أبعت صورة التحويل هون.',
+    ] : [`الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`]),
     v('#coNotes') ? `ملاحظات: ${v('#coNotes')}` : '',
-  ].filter(l => l !== null);
+  ];
   window.open(`https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
   cart.clear();
   closeAll();
   e.target.reset();
-  toast('شكراً لك! تم تجهيز طلبك على واتساب 🍯');
+  toggleGift();
+  toast(gift ? 'شكراً لك! هديتك جاهزة على واتساب 🎁' : 'شكراً لك! تم تجهيز طلبك على واتساب 🍯');
 }
 
 // ---------------------------------------------------------------
@@ -267,13 +316,16 @@ export function initLayout() {
   $('#overlay').addEventListener('click', closeAll);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-q],[data-rm],[data-close],[data-close-modal],#toCheckout');
+    const t = e.target.closest('[data-q],[data-rm],[data-close],[data-close-modal],#toCheckout,#toGift');
     if (!t) return;
     if (t.dataset.q) { const it = cart.items.find(i => i.key === t.dataset.q); cart.setQty(t.dataset.q, it.qty + +t.dataset.d); }
     else if (t.dataset.rm) cart.setQty(t.dataset.rm, 0);
-    else if (t.id === 'toCheckout') openCheckout();
+    else if (t.id === 'toCheckout' || t.id === 'toGift') { $('#coGift').checked = t.id === 'toGift'; toggleGift(); openCheckout(); }
     else closeAll();
   });
   $('#coForm').addEventListener('submit', submitOrder);
+  $('#coGift').addEventListener('change', toggleGift);
+  $('#gWrap').addEventListener('change', renderSummary);
+  toggleGift();
   initReveal();
 }
