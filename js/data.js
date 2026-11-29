@@ -46,6 +46,10 @@ export const CATEGORIES = [
   { id: 'bee',  name: 'منتجات النحل' },
 ];
 
+// كل نص جاي من content.json لازم يمر من esc قبل ما ينحط بالـ HTML
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const safeColor = c => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#dd921b');
+
 export function money(n) {
-  return `${Math.round(n)} ${CONFIG.currency}`;
+  return `${Math.round(+n || 0)} ${esc(CONFIG.currency)}`;
 }

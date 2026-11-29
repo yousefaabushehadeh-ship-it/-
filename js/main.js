@@ -1,7 +1,7 @@
 // ===================================================================
 //  الأجزاء المشتركة: الهيدر، الفوتر، السلة، الطلب عبر واتساب، الحركات
 // ===================================================================
-import { CONFIG, TEXTS, IMAGES, PREVIEW, money } from './data.js';
+import { CONFIG, TEXTS, IMAGES, PREVIEW, money, esc } from './data.js';
 import { applyEdits } from './editable.js';
 
 const CART_KEY = 'beehouse-cart-v1';
@@ -65,7 +65,7 @@ function footer() {
       <div>
         <h4>تواصل معنا</h4>
         <ul>
-          <li><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener">واتساب</a></li>
+          <li><a href="https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}" target="_blank" rel="noopener">واتساب</a></li>
           <li><a href="#">إنستغرام</a></li>
           <li>التوصيل لكل المناطق</li>
         </ul>
@@ -165,7 +165,7 @@ function render() {
   }
   body.innerHTML = cart.items.map(i => `
     <div class="cart-item">
-      ${i.img ? `<img src="${i.img}" alt="">` : `<div class="ph"></div>`}
+      ${i.img ? `<img src="${esc(i.img)}" alt="">` : `<div class="ph"></div>`}
       <div>
         <h4>${esc(i.name)}</h4>
         ${i.details ? `<div class="details">${esc(i.details)}</div>` : ''}
@@ -187,7 +187,6 @@ function render() {
     <button class="btn btn-yellow btn-block" id="toCheckout">إتمام الطلب</button>`;
 }
 
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 export function openCart() {
   $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
@@ -219,7 +218,7 @@ function submitOrder(e) {
     `الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`,
     v('#coNotes') ? `ملاحظات: ${v('#coNotes')}` : '',
   ].filter(l => l !== null);
-  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+  window.open(`https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
   cart.clear();
   closeAll();
   e.target.reset();

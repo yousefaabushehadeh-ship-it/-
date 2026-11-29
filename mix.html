@@ -66,7 +66,7 @@
 
 <script type="module">
   import { initLayout, cart, toast } from './js/main.js';
-  import { HONEY_TYPES, SIZES, INGREDIENT_GROUPS, INGREDIENTS, MAX_PORTIONS, money } from './js/data.js';
+  import { HONEY_TYPES, SIZES, INGREDIENT_GROUPS, INGREDIENTS, MAX_PORTIONS, money, esc, safeColor } from './js/data.js';
   import { JarViewer, HoneyJar, webglAvailable, renderIngredientImage } from './js/jar3d.js';
 
   initLayout();
@@ -75,26 +75,26 @@
 
   // ---------- واجهة الاختيارات ----------
   $('#honeyOpts').innerHTML = HONEY_TYPES.map(h => `
-    <button class="honey-opt" data-honey="${h.id}">
-      <span class="swatch" style="background:${h.color}"></span>
-      <span><strong>${h.name}</strong><span>${h.note}</span><em>${money(h.price)} / كغم</em></span>
+    <button class="honey-opt" data-honey="${esc(h.id)}">
+      <span class="swatch" style="background:${safeColor(h.color)}"></span>
+      <span><strong>${esc(h.name)}</strong><span>${esc(h.note)}</span><em>${money(h.price)} / كغم</em></span>
     </button>`).join('');
   $('#sizeOpts').innerHTML = SIZES.map(s => `
     <button class="size-opt" data-size="${s.id}">
       <span class="jar-ico" style="width:${s.id === 'l' ? 26 : 21}px;height:${s.id === 'l' ? 40 : 29}px"></span>${s.name}
     </button>`).join('');
   $('#ingOpts').innerHTML = INGREDIENT_GROUPS.map(g => `
-    <div class="group-name">${g.name}</div>
+    <div class="group-name">${esc(g.name)}</div>
     <div class="ing-grid">${g.items.map(i => `
-      <div class="ing" data-ing="${i.id}">
+      <div class="ing" data-ing="${esc(i.id)}">
         <div class="ing-top">
-          <img class="ing-thumb" alt="" data-thumb="${i.id}">
-          <div><strong>${i.name}</strong><small data-ip="${i.id}"></small></div>
+          <img class="ing-thumb" alt="" data-thumb="${esc(i.id)}">
+          <div><strong>${esc(i.name)}</strong><small data-ip="${esc(i.id)}"></small></div>
         </div>
         <div class="stepper">
-          <button data-inc="${i.id}" aria-label="زيادة ${i.name}">+</button>
+          <button data-inc="${esc(i.id)}" aria-label="زيادة ${esc(i.name)}">+</button>
           <span class="dots">${'<i></i>'.repeat(MAX_PORTIONS)}</span>
-          <button data-dec="${i.id}" aria-label="إنقاص ${i.name}">−</button>
+          <button data-dec="${esc(i.id)}" aria-label="إنقاص ${esc(i.name)}">−</button>
         </div>
       </div>`).join('')}</div>`).join('');
 
@@ -102,7 +102,7 @@
   let jar = null, viewer = null;
   const has3D = webglAvailable();
   const honeyObj = () => HONEY_TYPES.find(h => h.id === state.honey);
-  const honeyColor = () => honeyObj()?.color || null;
+  const honeyColor = () => (honeyObj() ? safeColor(honeyObj().color) : null);
   const sizeObj = () => SIZES.find(s => s.id === state.size);
 
   refresh();   // نعرض الحالة الأولى (برطمان فاضي) قبل ما يخلص تحميل المجسم
@@ -160,7 +160,7 @@
     const { total, lines } = price();
     $('#total').textContent = h ? money(total) : '—';
     if (!h) { $('#summary').innerHTML = '<li><span>اختر نوع العسل أول</span><span>—</span></li>'; return; }
-    $('#summary').innerHTML = lines.map(([n, p]) => `<li><span>${n}</span><span>${money(p)}</span></li>`).join('')
+    $('#summary').innerHTML = lines.map(([n, p]) => `<li><span>${esc(n)}</span><span>${money(p)}</span></li>`).join('')
       + `<li><span>الإجمالي</span><span>${money(total)}</span></li>`;
   }
 
