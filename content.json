@@ -1,0 +1,285 @@
+{
+  "config": {
+    "storeName": "بيي هاوس",
+    "storeNameEn": "Bee House",
+    "currency": "د.أ",
+    "whatsapp": "970599000000",
+    "deliveryFee": 3,
+    "freeDeliveryOver": 50
+  },
+  "honeyTypes": [
+    {
+      "id": "sidr",
+      "name": "عسل السدر",
+      "note": "قوي، كراميلي، من أشجار السدر الجبلية",
+      "color": "#a4560f",
+      "price": 35
+    },
+    {
+      "id": "thyme",
+      "name": "عسل الزعتر البري",
+      "note": "عطري بنكهة الأعشاب ودافئ",
+      "color": "#c97a16",
+      "price": 28
+    },
+    {
+      "id": "citrus",
+      "name": "عسل زهر الحمضيات",
+      "note": "فاتح، زهري، بنفحة برتقال",
+      "color": "#eaa823",
+      "price": 22
+    },
+    {
+      "id": "wild",
+      "name": "عسل الزهور البرية",
+      "note": "متوازن، من مراعي الربيع",
+      "color": "#dd921b",
+      "price": 20
+    },
+    {
+      "id": "thorn",
+      "name": "عسل الشوكيات",
+      "note": "ذهبي غامق، كثيف وغني",
+      "color": "#b9681a",
+      "price": 26
+    },
+    {
+      "id": "acacia",
+      "name": "عسل السمر",
+      "note": "رقيق جداً وبطيء التبلور",
+      "color": "#efbf3c",
+      "price": 25
+    }
+  ],
+  "ingredientGroups": [
+    {
+      "id": "nuts",
+      "name": "المكسرات",
+      "items": [
+        {
+          "id": "almond",
+          "name": "لوز",
+          "price": 3,
+          "emoji": "🌰"
+        },
+        {
+          "id": "walnut",
+          "name": "جوز",
+          "price": 4,
+          "emoji": "🥜"
+        },
+        {
+          "id": "hazelnut",
+          "name": "بندق",
+          "price": 4,
+          "emoji": "🌰"
+        },
+        {
+          "id": "pistachio",
+          "name": "فستق حلبي",
+          "price": 6,
+          "emoji": "🟢"
+        },
+        {
+          "id": "cashew",
+          "name": "كاجو",
+          "price": 5,
+          "emoji": "🥜"
+        }
+      ]
+    },
+    {
+      "id": "bee",
+      "name": "منتجات النحل",
+      "items": [
+        {
+          "id": "pollen",
+          "name": "حبوب اللقاح",
+          "price": 4,
+          "emoji": "🟡"
+        },
+        {
+          "id": "royaljelly",
+          "name": "غذاء ملكي",
+          "price": 8,
+          "emoji": "⚪"
+        },
+        {
+          "id": "propolis",
+          "name": "عكبر (بروبوليس)",
+          "price": 6,
+          "emoji": "🟤"
+        },
+        {
+          "id": "comb",
+          "name": "قطعة شهد",
+          "price": 7,
+          "emoji": "🍯"
+        }
+      ]
+    },
+    {
+      "id": "spice",
+      "name": "نكهات طبيعية",
+      "items": [
+        {
+          "id": "cinnamon",
+          "name": "عيدان قرفة",
+          "price": 2,
+          "emoji": "🪵"
+        },
+        {
+          "id": "sesame",
+          "name": "سمسم محمص",
+          "price": 2,
+          "emoji": "⚪"
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "p-sidr",
+      "cat": "pure",
+      "name": "عسل السدر الجبلي",
+      "desc": "من خلايانا في الجبال، يُقطف مرة واحدة في الخريف.",
+      "price": 35,
+      "size": "1 كغم",
+      "badge": "الأكثر طلباً",
+      "jar": {
+        "honey": "#a4560f"
+      },
+      "image": "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=800&h=880&fit=crop&q=80&auto=format"
+    },
+    {
+      "id": "p-thyme",
+      "cat": "pure",
+      "name": "عسل الزعتر البري",
+      "desc": "نكهة عطرية دافئة من مراعي الزعتر في أوائل الصيف.",
+      "price": 28,
+      "size": "1 كغم",
+      "jar": {
+        "honey": "#c97a16"
+      },
+      "image": "https://images.pexels.com/photos/13246534/pexels-photo-13246534.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    },
+    {
+      "id": "p-citrus",
+      "cat": "pure",
+      "name": "عسل زهر الحمضيات",
+      "desc": "عسل فاتح وزهري من بيارات البرتقال والليمون.",
+      "price": 22,
+      "size": "1 كغم",
+      "jar": {
+        "honey": "#eaa823"
+      },
+      "image": "https://images.unsplash.com/photo-1471943311424-646960669fbc?w=800&h=880&fit=crop&q=80&auto=format"
+    },
+    {
+      "id": "p-wild",
+      "cat": "pure",
+      "name": "عسل الزهور البرية",
+      "desc": "خلاصة ربيع كامل من عشرات الأزهار البرية.",
+      "price": 20,
+      "size": "1 كغم",
+      "jar": {
+        "honey": "#dd921b"
+      },
+      "image": "https://images.unsplash.com/photo-1587049352851-8d4e89133924?w=800&h=880&fit=crop&q=80&auto=format"
+    },
+    {
+      "id": "p-nuts",
+      "cat": "mix",
+      "name": "خلطة البيت بالمكسرات",
+      "desc": "عسل الزهور البرية مع لوز وجوز وبندق محمّص.",
+      "price": 30,
+      "size": "1 كغم",
+      "badge": "خلطة العائلة",
+      "jar": {
+        "honey": "#dd921b",
+        "items": {
+          "almond": 2,
+          "walnut": 2,
+          "hazelnut": 2
+        }
+      },
+      "image": "https://images.pexels.com/photos/35042439/pexels-photo-35042439.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    },
+    {
+      "id": "p-energy",
+      "cat": "mix",
+      "name": "خلطة الطاقة",
+      "desc": "عسل السدر مع غذاء ملكي وحبوب لقاح — لبداية يوم قوية.",
+      "price": 40,
+      "size": "500 غم",
+      "jar": {
+        "honey": "#a4560f",
+        "items": {
+          "royaljelly": 2,
+          "pollen": 2
+        }
+      },
+      "image": "https://images.pexels.com/photos/19702483/pexels-photo-19702483.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    },
+    {
+      "id": "p-pist",
+      "cat": "mix",
+      "name": "عسل بالفستق الحلبي",
+      "desc": "عسل السمر الفاتح مع فستق حلبي كامل.",
+      "price": 35,
+      "size": "500 غم",
+      "jar": {
+        "honey": "#efbf3c",
+        "items": {
+          "pistachio": 3
+        }
+      },
+      "image": "https://images.pexels.com/photos/35042436/pexels-photo-35042436.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    },
+    {
+      "id": "p-comb",
+      "cat": "bee",
+      "name": "عسل بقطع الشهد",
+      "desc": "شهد طبيعي كما هو من الإطار، مغمور بعسل الزهور.",
+      "price": 38,
+      "size": "1 كغم",
+      "jar": {
+        "honey": "#e29a26",
+        "items": {
+          "comb": 2
+        }
+      },
+      "image": "https://images.unsplash.com/photo-1642067958024-1a2d9f836920?w=800&h=880&fit=crop&q=80&auto=format"
+    },
+    {
+      "id": "p-pollen",
+      "cat": "bee",
+      "name": "حبوب لقاح صافية",
+      "desc": "حبوب لقاح مجففة بلطف، غنية بالبروتين.",
+      "price": 30,
+      "size": "500 غم",
+      "jar": {
+        "honey": null,
+        "pollenFill": true
+      },
+      "image": "https://images.pexels.com/photos/5987893/pexels-photo-5987893.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    },
+    {
+      "id": "p-prop",
+      "cat": "bee",
+      "name": "عسل بالعكبر",
+      "desc": "عسل الزعتر مع قطع العكبر الطبيعي — داعم للمناعة.",
+      "price": 30,
+      "size": "500 غم",
+      "jar": {
+        "honey": "#c97a16",
+        "items": {
+          "propolis": 3
+        }
+      },
+      "image": "https://images.pexels.com/photos/41215490/pexels-photo-41215490.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+    }
+  ],
+  "texts": {},
+  "images": {}
+}

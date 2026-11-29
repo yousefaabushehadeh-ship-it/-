@@ -32,7 +32,7 @@
   <div class="builder-panel">
     <span class="eyebrow">صانع الخلطات</span>
     <h1>اصنع خلطتك الخاصة</h1>
-    <p style="color:var(--muted)">كل اختيار بيظهر فوراً في البرطمان. اسحب البرطمان لتدويره وشوف الإضافات من كل الجهات.</p>
+    <p style="color:var(--muted)">البرطمان بيبدأ فاضي: اختار العسل وشوفه ينصب، وبعدين كل إضافة بتنزل جوّا. اسحب البرطمان لتدويره وشوف الإضافات من كل الجهات.</p>
 
     <div class="step-block">
       <div class="step-title"><b>1</b><h2>اختر نوع العسل</h2></div>
@@ -47,6 +47,7 @@
     <div class="step-block">
       <div class="step-title"><b>3</b><h2>الإضافات</h2></div>
       <p class="note">حتى 3 حصص من كل إضافة. السعر يتناسب مع حجم البرطمان.</p>
+      <p class="note" id="ingHint" style="color:var(--ink);font-weight:700">☝️ اختر نوع العسل أول، وبعدين ضيف الإضافات.</p>
       <div id="ingOpts"></div>
       <button class="btn btn-ghost btn-sm mt" id="clearIng" style="margin-top:18px">تفريغ الإضافات</button>
     </div>
@@ -70,7 +71,7 @@
 
   initLayout();
   const $ = s => document.querySelector(s);
-  const state = { honey: HONEY_TYPES[0].id, size: 'm', items: {}, name: '' };
+  const state = { honey: null, size: 'm', items: {}, name: '' };   // البرطمان بيبدأ فاضي
 
   // ---------- واجهة الاختيارات ----------
   $('#honeyOpts').innerHTML = HONEY_TYPES.map(h => `
@@ -100,15 +101,17 @@
   // ---------- المشهد ثلاثي الأبعاد ----------
   let jar = null, viewer = null;
   const has3D = webglAvailable();
-  const honeyColor = () => HONEY_TYPES.find(h => h.id === state.honey).color;
+  const honeyObj = () => HONEY_TYPES.find(h => h.id === state.honey);
+  const honeyColor = () => honeyObj()?.color || null;
   const sizeObj = () => SIZES.find(s => s.id === state.size);
+
+  refresh();   // نعرض الحالة الأولى (برطمان فاضي) قبل ما يخلص تحميل المجسم
 
   if (has3D) {
     await document.fonts.ready.catch(() => {});
     const narrow = matchMedia('(max-width: 960px)').matches;   // على الموبايل نرفع البرطمان فوق شريط السعر
     viewer = new JarViewer($('#mixStage'), { controls: true, bees: 2, camera: narrow ? [0, 2.2, 9.6] : [0, 2.7, 8.4], target: narrow ? [0.25, 0.95, 0] : [0.25, 1.3, 0], beeRadius: [2.2, 2.8] });
-    jar = viewer.addJar(new HoneyJar({ honey: honeyColor(), size: state.size, pill: 'خلطتي الخاصة', weight: sizeObj().name, open: true }));
-    jar.fillFromEmpty(2.2);
+    jar = viewer.addJar(new HoneyJar({ honey: null, size: state.size, pill: 'خلطتي الخاصة', weight: sizeObj().name, open: true }));
     window.__beeJar = jar; // للتجربة من المتصفح
     // صور الإضافات ثلاثية الأبعاد
     for (const id of Object.keys(INGREDIENTS)) {
@@ -126,7 +129,8 @@
 
   // ---------- التسعير ----------
   function price() {
-    const s = sizeObj(), h = HONEY_TYPES.find(x => x.id === state.honey);
+    const s = sizeObj(), h = honeyObj();
+    if (!h) return { total: 0, lines: [] };
     let total = h.price * s.factor;
     const lines = [[`${h.name} (${s.name})`, h.price * s.factor]];
     for (const [id, n] of Object.entries(state.items)) if (n) {
@@ -145,15 +149,17 @@
       const card = document.querySelector(`[data-ing="${id}"]`);
       card.classList.toggle('on', n > 0);
       card.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('f', i < n));
-      card.querySelector('[data-inc]').disabled = n >= MAX_PORTIONS;
+      card.querySelector('[data-inc]').disabled = !state.honey || n >= MAX_PORTIONS;
       card.querySelector('[data-dec]').disabled = n <= 0;
       card.querySelector(`[data-ip]`).textContent = `+${money(INGREDIENTS[id].price * f)} للحصة`;
     }
-    const h = HONEY_TYPES.find(x => x.id === state.honey);
-    $('#pillHoney').textContent = h.name;
+    const h = honeyObj();
+    $('#pillHoney').textContent = h ? h.name : 'البرطمان فاضي… اختر العسل 🍯';
     $('#pillSize').textContent = sizeObj().name;
+    $('#ingHint').hidden = !!h;
     const { total, lines } = price();
-    $('#total').textContent = money(total);
+    $('#total').textContent = h ? money(total) : '—';
+    if (!h) { $('#summary').innerHTML = '<li><span>اختر نوع العسل أول</span><span>—</span></li>'; return; }
     $('#summary').innerHTML = lines.map(([n, p]) => `<li><span>${n}</span><span>${money(p)}</span></li>`).join('')
       + `<li><span>الإجمالي</span><span>${money(total)}</span></li>`;
   }
@@ -180,9 +186,10 @@
 
   let busy = false;
   async function addToCart(btn) {
+    if (!state.honey) { toast('اختر نوع العسل أول عشان نعبّي البرطمان 🍯'); $('#honeyOpts').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (busy) return; busy = true; setTimeout(() => { busy = false; }, 2600);
     const { total } = price();
-    const h = HONEY_TYPES.find(x => x.id === state.honey), s = sizeObj();
+    const h = honeyObj(), s = sizeObj();
     const extras = Object.entries(state.items).filter(([, n]) => n).map(([id, n]) => `${INGREDIENTS[id].name}×${n}`);
     const name = state.name ? `خلطة «${state.name}»` : 'خلطتي الخاصة';
     const details = `${h.name} · ${s.name}${extras.length ? ' · ' + extras.join('، ') : ''}`;

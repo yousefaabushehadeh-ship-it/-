@@ -1,7 +1,8 @@
 // ===================================================================
 //  الأجزاء المشتركة: الهيدر، الفوتر، السلة، الطلب عبر واتساب، الحركات
 // ===================================================================
-import { CONFIG, money } from './data.js';
+import { CONFIG, TEXTS, IMAGES, PREVIEW, money } from './data.js';
+import { applyEdits } from './editable.js';
 
 const CART_KEY = 'beehouse-cart-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -138,15 +139,16 @@ function load() {
 function shrink(src) {
   return new Promise(res => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';   // صور المنتجات ممكن تكون من موقع ثاني
     img.onload = () => {
       const c = document.createElement('canvas'); c.width = 120; c.height = 136;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffd34d'; ctx.fillRect(0, 0, c.width, c.height);
       const r = Math.min(c.width / img.width, c.height / img.height);
       ctx.drawImage(img, (c.width - img.width * r) / 2, (c.height - img.height * r) / 2, img.width * r, img.height * r);
-      res(c.toDataURL('image/jpeg', 0.8));
+      try { res(c.toDataURL('image/jpeg', 0.8)); } catch { res(src.startsWith('data:') ? null : src); }
     };
-    img.onerror = () => res(null);
+    img.onerror = () => res(src.startsWith('data:') ? null : src);
     img.src = src;
   });
 }
@@ -256,6 +258,8 @@ export function initReveal(root = document) {
 //  تشغيل
 // ---------------------------------------------------------------
 export function initLayout() {
+  applyEdits(TEXTS, IMAGES);   // النصوص والصور المعدّلة من صفحة التحكم
+  if (PREVIEW) document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;bottom:14px;left:14px;z-index:999;background:#3a2618;color:#ffc21a;padding:8px 16px;border-radius:99px;font-weight:800;font-size:14px">👁️ معاينة التعديلات (لسا مش منشورة)</div>`);
   document.body.insertAdjacentHTML('afterbegin', header());
   document.body.insertAdjacentHTML('beforeend', footer() + cartShell());
   render();
