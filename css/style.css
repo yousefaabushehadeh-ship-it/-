@@ -418,3 +418,7 @@ p { margin: 0 0 1em; }
 .gift-box h4 { margin: 0 0 10px; }
 .gift-box[hidden] { display: none; }
 .gift-check { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 700; cursor: pointer; }
+.pay-box { display: grid; gap: 4px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; }
+.pay-box span { font-weight: 800; direction: ltr; text-align: right; }
+.pay-box span:empty { display: none; }
+.pay-box small { color: var(--muted); }

@@ -102,7 +102,8 @@ function cartShell() {
           <div class="field"><label for="gMsg">رسالة على كرت الهدية (اختياري)</label><textarea class="input" id="gMsg" rows="3" maxlength="200" placeholder="مثلاً: كل عام وإنت بخير يا أمي ❤️"></textarea></div>
           <label class="gift-check"><input type="checkbox" id="gWrap" checked><span>تغليف هدية فاخر <b id="gWrapFee"></b></span></label>
           <label class="gift-check"><input type="checkbox" id="gAnon"><span>من شخص مجهول (ما منكتب اسمك)</span></label>
-          <p class="note" style="margin:6px 0 0">ما بنحط الفاتورة ولا الأسعار مع الهدية، والمستلم ما بيدفع إشي: بنتواصل معك لترتيب الدفع قبل التوصيل.</p>
+          <p class="note" style="margin:6px 0 0">ما بنحط الفاتورة ولا الأسعار مع الهدية، والمستلم ما بيدفع إشي.</p>
+          <div class="pay-box"><b>💳 الدفع مسبقاً بالتحويل</b><span id="gPay"></span><small>بعد ما ترسل الطلب، حوّل المبلغ وابعتلنا صورة التحويل على واتساب، وبنجهّز الهدية.</small></div>
         </div>
         <div class="field"><label for="coNotes">ملاحظات (اختياري)</label><textarea class="input" id="coNotes" rows="2"></textarea></div>
         <ul class="summary-list" id="coSummary"></ul>
@@ -232,6 +233,8 @@ function toggleGift() {
   // أقرب يوم توصيل: بكرة
   const t = new Date(Date.now() + 864e5), d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   $('#gDate').min = d; if (!$('#gDate').value) $('#gDate').value = d;
+  $('#gPay').textContent = CONFIG.transferInfo || '';
+  $('#coForm .note.center').textContent = g ? 'الدفع مسبقاً بالتحويل · سنؤكد طلبك برسالة' : 'الدفع عند الاستلام · سنؤكد طلبك برسالة';
   $('#gWrapFee').textContent = +CONFIG.giftWrapFee ? `(+${money(CONFIG.giftWrapFee)})` : '(مجاناً)';
   renderSummary();
 }
@@ -253,12 +256,13 @@ function submitOrder(e) {
     ...cart.items.map(i => `• ${i.name} × ${i.qty} = ${money(i.price * i.qty)}${i.details ? `\n   (${i.details})` : ''}`),
     '', `المجموع: ${money(sub)}`, ...(wrap ? [`تغليف هدية: ${money(wrap)}`] : []), `التوصيل: ${del ? money(del) : 'مجاني'}`, `الإجمالي: ${money(sub + del + wrap)}`, '',
     ...(gift ? [
-      '— المُرسِل (هو اللي بيدفع، تواصلوا معه للدفع قبل التوصيل) —', `الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, '',
+      '— المُرسِل —', `الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, '',
       '— المستلم —', `الاسم: ${v('#gName')}`, `الهاتف: ${v('#gPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`,
       `يوم التوصيل: ${v('#gDate')}`, `تغليف هدية: ${$('#gWrap').checked ? 'نعم' : 'لا'}`,
       $('#gAnon').checked ? 'الهدية من شخص مجهول (لا تذكروا اسم المرسل)' : `الهدية من: ${v('#coName')}`,
       v('#gMsg') ? `رسالة الكرت: «${v('#gMsg')}»` : 'بدون رسالة كرت',
       'بدون فاتورة أو أسعار مع الهدية',
+      '', `💳 الدفع: مسبقاً بالتحويل (${money(sub + del + wrap)})${CONFIG.transferInfo ? ` إلى: ${CONFIG.transferInfo}` : ''}`, 'رح أبعت صورة التحويل هون.',
     ] : [`الاسم: ${v('#coName')}`, `الهاتف: ${v('#coPhone')}`, `المدينة: ${v('#coCity')}`, `العنوان: ${v('#coAddr')}`]),
     v('#coNotes') ? `ملاحظات: ${v('#coNotes')}` : '',
   ];
