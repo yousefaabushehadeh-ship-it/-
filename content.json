@@ -5,7 +5,8 @@
     "currency": "د.أ",
     "whatsapp": "970599000000",
     "deliveryFee": 3,
-    "freeDeliveryOver": 50
+    "freeDeliveryOver": 50,
+    "giftWrapFee": 2
   },
   "honeyTypes": [
     {
