@@ -294,8 +294,8 @@
       </div>`).join('');
     $('#ingList').innerHTML = data.ingredientGroups.map((g, gi) => g.items.map((it, ii) => `
       <div class="mini" data-g="${gi}" data-ii="${ii}">
-        <input class="input" data-f="name" value="${esc(it.name)}">
-        <span style="color:var(--muted)">${esc(g.name)}</span>
+        <input class="input" data-f="name" value="${esc(it.name)}" title="${esc(g.name)}">
+        <input class="input" data-f="img" dir="ltr" value="${esc(it.img || '')}" placeholder="رابط صورة حقيقية (اختياري)">
         <input class="input" data-f="price" type="number" min="0" value="${it.price}">
       </div>`).join('')).join('');
   }

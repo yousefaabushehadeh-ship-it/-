@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp01 = t => Math.min(1, Math.max(0, t));
@@ -130,10 +131,12 @@ function honeyLook(hex) {
   const c = new THREE.Color(hex);
   const hsl = {}; c.getHSL(hsl);
   // لون العسل الحقيقي: ذهبي شفاف، يغمق شوي مع السماكة بدون ما يحمرّ
+  // (اللون اللي بيمر فيه الضو ذهبي-كهرماني، مش برتقالي محمر)
+  const atten = new THREE.Color().setHSL(Math.min(0.13, hsl.h + 0.025), Math.min(1, hsl.s * 1.05), Math.min(0.62, hsl.l + 0.12));
   return {
-    color: new THREE.Color('#ffffff').lerp(c, 0.5),
-    atten: c.clone(),
-    dist: 1.1 + hsl.l * 1.5,
+    color: new THREE.Color('#fff4d6').lerp(c, 0.42),
+    atten,
+    dist: 1.25 + hsl.l * 1.8,
   };
 }
 
@@ -183,6 +186,59 @@ function bumpy(geo, amount, f = 1) {
   return geo;
 }
 
+// ---------------------------------------------------------------
+//  ملمس طبيعي للإضافات: لون متفاوت + مسام + عروق، مع خريطة نتوءات
+//  (بدل الألوان المسطحة اللي بتخلي المكسرات تبين بلاستيك)
+// ---------------------------------------------------------------
+function organicTex({ base, dark, light, grain = 0, grainDir = 'v', pores = 0, blotch = 0, blotchColor, size = 256 }) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  // تفاوت لون ناعم (بقع كبيرة شفافة)
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * size, y = Math.random() * size, r = rand(10, 50);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const col = Math.random() < 0.5 ? dark : light;
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = rand(0.08, 0.22); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // بقع قشرة (زي القشرة البنفسجية على الفستق)
+  for (let i = 0; i < blotch; i++) {
+    const x = Math.random() * size, y = Math.random() * size;
+    ctx.globalAlpha = rand(0.35, 0.7); ctx.fillStyle = blotchColor;
+    ctx.beginPath(); ctx.ellipse(x, y, rand(8, 30), rand(5, 18), rand(0, 3), 0, Math.PI * 2); ctx.fill();
+  }
+  // عروق/أخاديد طولية
+  ctx.lineCap = 'round';
+  for (let i = 0; i < grain; i++) {
+    ctx.globalAlpha = rand(0.12, 0.4); ctx.strokeStyle = dark; ctx.lineWidth = rand(0.6, 2.4);
+    const a = Math.random() * size, w = rand(-14, 14);
+    ctx.beginPath();
+    if (grainDir === 'v') { ctx.moveTo(a, 0); ctx.bezierCurveTo(a + w, size * 0.33, a - w, size * 0.66, a + w * 0.5, size); }
+    else if (grainDir === 'h') { ctx.moveTo(0, a); ctx.bezierCurveTo(size * 0.33, a + w, size * 0.66, a - w, size, a + w * 0.5); }
+    else { // تجاعيد متعرجة (الجوز)
+      let x = Math.random() * size, y = Math.random() * size; ctx.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += rand(-22, 22); y += rand(-22, 22); ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+  }
+  // مسام صغيرة
+  for (let i = 0; i < pores; i++) {
+    ctx.globalAlpha = rand(0.15, 0.45); ctx.fillStyle = Math.random() < 0.8 ? dark : light;
+    ctx.beginPath(); ctx.ellipse(Math.random() * size, Math.random() * size, rand(0.5, 1.8), rand(0.5, 1.4), 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // خريطة النتوءات: نسخة رمادية (الغامق = محفور)
+  const b = document.createElement('canvas'); b.width = b.height = size;
+  const bx = b.getContext('2d'), img = ctx.getImageData(0, 0, size, size), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const l = Math.min(255, (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 1.35); d[i] = d[i + 1] = d[i + 2] = l; }
+  bx.putImageData(img, 0, 0);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const bump = new THREE.CanvasTexture(b);
+  for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
+  return { map, bumpMap: bump };
+}
+
 const GEO = {}, MAT = {};
 const std = (color, rough = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
 
@@ -223,17 +279,19 @@ function initIngredientAssets() {
   GEO.combCell = new THREE.CylinderGeometry(0.085, 0.085, 0.36, 6, 1, true); GEO.combCell.rotateX(Math.PI / 2);
   GEO.combCap = new THREE.CircleGeometry(0.082, 6); GEO.combCap.rotateZ(Math.PI / 6);
 
-  MAT.almond = std('#a8662f', 0.62);
-  MAT.walnut = std('#9a6532', 0.82);
-  MAT.hazelnut = std('#8a4c1e', 0.35, { envMapIntensity: 0.8 });
-  MAT.hazelCap = std('#cfa36a', 0.9);
-  MAT.pistachio = std('#86a83a', 0.55);
-  MAT.cashew = std('#efd8a8', 0.5);
-  MAT.pollen = ['#f2b21a', '#e3861a', '#d8c02a', '#b35f17', '#c9a227'].map(c => std(c, 0.85));
-  MAT.royaljelly = new THREE.MeshPhysicalMaterial({ color: '#f7efdc', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 0.5, sheenColor: '#fff6dd' });
-  MAT.propolis = std('#3f220e', 0.42);
-  MAT.cinnamon = std('#8b4a1f', 0.85, { side: THREE.DoubleSide });
-  MAT.sesame = std('#efdcb3', 0.55);
+  // ألوان وملمس مأخوذين من صور حقيقية للمكسرات
+  const tex = (o, bs) => ({ ...organicTex(o), bumpScale: bs });
+  MAT.almond = std('#ffffff', 0.68, tex({ base: '#9c5a2c', dark: '#5a2d12', light: '#c7864a', grain: 90, grainDir: 'v', pores: 500 }, 1.6));
+  MAT.walnut = std('#ffffff', 0.85, tex({ base: '#b98650', dark: '#5c3416', light: '#e0b47a', grain: 120, grainDir: 'x', pores: 200 }, 3));
+  MAT.hazelnut = std('#ffffff', 0.4, { ...tex({ base: '#7d4019', dark: '#3e1d08', light: '#a8642f', grain: 40, grainDir: 'v', pores: 120 }, 0.8), envMapIntensity: 0.9 });
+  MAT.hazelCap = std('#ffffff', 0.92, tex({ base: '#c9a06a', dark: '#8a6338', light: '#e3c697', grain: 30, grainDir: 'h', pores: 600 }, 2));
+  MAT.pistachio = std('#ffffff', 0.6, tex({ base: '#93ad3e', dark: '#5f7a22', light: '#c2d36a', blotch: 14, blotchColor: '#7a4757', pores: 300 }, 1));
+  MAT.cashew = std('#ffffff', 0.55, tex({ base: '#ead2a0', dark: '#c49d61', light: '#f8ead0', pores: 350 }, 0.7));
+  MAT.pollen = ['#f0a91a', '#e07d17', '#d9b92a', '#a9561a', '#c99a22', '#8f7a2a'].map(c => std(c, 0.95, { bumpMap: organicTex({ base: c, dark: '#5a3300', light: '#ffe08a', pores: 900 }).bumpMap, bumpScale: 3 }));
+  MAT.royaljelly = new THREE.MeshPhysicalMaterial({ color: '#f5ecd5', roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.6, sheenColor: '#fff6dd', transmission: 0.25, thickness: 0.2 });
+  MAT.propolis = std('#ffffff', 0.5, tex({ base: '#4a2a12', dark: '#1e0f05', light: '#8a5a22', blotch: 10, blotchColor: '#6b4a1a', pores: 400 }, 3));
+  MAT.cinnamon = std('#ffffff', 0.88, { ...tex({ base: '#93512a', dark: '#5a2b10', light: '#b8743f', grain: 140, grainDir: 'h', pores: 300 }, 2), side: THREE.DoubleSide });
+  MAT.sesame = std('#ffffff', 0.6, tex({ base: '#e8cf9c', dark: '#b8915a', light: '#f8ecd0', pores: 200 }, 0.5));
   MAT.comb = new THREE.MeshPhysicalMaterial({ color: '#f0bf46', roughness: 0.38, side: THREE.DoubleSide, clearcoat: 0.6, sheen: 0.3 });
   MAT.combCap = new THREE.MeshPhysicalMaterial({ color: '#f5d685', roughness: 0.32, clearcoat: 0.8, side: THREE.DoubleSide });
   MAT.bubble = new THREE.MeshPhysicalMaterial({ color: '#fff3d2', roughness: 0, metalness: 0.1, clearcoat: 1, envMapIntensity: 2.5 });
@@ -358,17 +416,24 @@ export class HoneyJar extends THREE.Group {
     this.label = new THREE.Mesh(new THREE.BufferGeometry(), this.labelMat);
     this.labelBack = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#f1dfa6', roughness: 0.8, side: THREE.BackSide }));
 
-    // تيار الصب
+    // تيار الصب: خيط عسل نازل من ملعقة عسل خشبية، بيرفع وبيتمايل وبيلتف لما يوصل السطح
     this.streamMat = makeThinHoneyMaterial(honey || '#d98d1a');
-    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.05, 1, 20, 12, true).translate(0, -0.5, 0), this.streamMat);
+    const sg = new THREE.CylinderGeometry(1, 1, 1, 18, 60, true).translate(0, -0.5, 0);
+    sg.userData.base = Float32Array.from(sg.attributes.position.array);
+    this.stream = new THREE.Mesh(sg, this.streamMat);
+    this.stream.frustumCulled = false;
     this.stream.visible = false;
+    this.dipper = makeHoneyDipper(this.streamMat);
+    this.dipper.visible = false;
+    this.coil = makeHoneyCoil(this.streamMat);
+    this.coil.visible = false;
 
     // الغطاء
     this.capMat = new THREE.MeshPhysicalMaterial({ color: '#fbfbf8', roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.2 });
     this.cap = new THREE.Mesh(new THREE.BufferGeometry(), this.capMat);
     this.cap.castShadow = true;
 
-    this.add(this.glass, this.threads, this.honeySide, this.surface, this.label, this.labelBack, this.stream, this.cap);
+    this.add(this.glass, this.threads, this.honeySide, this.surface, this.label, this.labelBack, this.stream, this.dipper, this.coil, this.cap);
     this.open = open;
     this.applyDims(this.d);
     this.placeCap(open ? 1 : 0);
@@ -544,35 +609,80 @@ export class HoneyJar extends THREE.Group {
     }, null, 0.2);
   }
 
-  // خيط عسل رفيع ينزل من فوق
-  pour(duration = 1.5, { x = 0.12, z = 0.05, forever = false } = {}) {
-    const s = this.stream;
-    s.visible = true;
-    const top = this.d.H + 4;
-    this.pourAt = { x, z, on: true };
-    s.position.set(x, top, z);
-    const step = (t) => {
-      const grow = forever ? 1 : clamp01(t * 5);                 // طرف الخيط ينزل
-      const end = forever ? 0 : clamp01((t - 0.8) / 0.2);        // آخر الخيط يلحقه
-      const front = THREE.MathUtils.lerp(top, this.level, easeIn(grow));
-      const upper = THREE.MathUtils.lerp(top, this.level, easeIn(end));
-      s.position.y = upper;
-      s.scale.y = Math.max(0.001, upper - front);
-      const w = 1 + Math.sin(this.time * 9) * 0.05;
-      s.scale.x = s.scale.z = w * (1 - end * 0.6);
-      s.rotation.z = Math.sin(this.time * 1.3) * 0.006;
-      if (grow >= 1 && Math.random() < 0.08) this.wave(x, z, 0.012);
-    };
-    if (forever) { this.foreverPour = step; return; }
-    this.tween(duration, step, () => { s.visible = false; this.pourAt = null; });
+  // صب العسل: ملعقة العسل بتنزل فوق البرطمان وبتلف ببطء، والعسل بينزل منها خيط رفيع
+  // (بيرفع كل ما نزل بسبب الجاذبية)، وبيعمل لفّة صغيرة على السطح قبل ما يذوب فيه
+  pour(duration = 1.5, { x = 0.1, z = 0.06, forever = false } = {}) {
+    const s = this.stream, dip = this.dipper, coil = this.coil;
+    const tipY = () => this.d.H + 0.42;
+    const away = new THREE.Vector3(x + 1.6, this.d.H + 2.6, z - 0.4);
+    const cont = !!this.pourAt;                             // صب شغّال → نكمل من غير ما الملعقة تطلع وترجع
+    const inT = cont ? 0.0001 : 0.45, outT = 0.5;            // ثواني دخول وطلوع الملعقة
+    if (forever) duration = Infinity;
+    const total = duration + inT + outT;
+    const id = this.pourId = (this.pourId || 0) + 1;
+    s.visible = dip.visible = true;
+    this.pourAt = { x, z, on: false };
+    this.tween(total, (t, el) => {
+      if (id !== this.pourId) return true;                 // صب أحدث أخذ مكانه
+      const flow = el - inT + (cont ? 5 : 0);               // وقت سيلان العسل
+      const tip = new THREE.Vector3(x, tipY(), z);
+      // حركة الملعقة
+      const kin = easeOut(clamp01(el / inT)), kout = easeIn(clamp01((el - inT - duration) / outT));
+      dip.position.lerpVectors(away, tip, kin).lerp(away, kout);
+      dip.rotation.z = 0.32 + (1 - kin) * 0.5 + kout * 0.5;
+      dip.children[0].rotation.y = this.time * 1.6;        // لفّ بطيء زي ما بنعمل بالإيد
+      dip.visible = el < total - 0.02;
+      // الخيط: الطرف السفلي بينزل بتسارع، والعلوي بيلحقه آخر الصب
+      const fall = Math.max(0, flow), endK = Math.max(0, flow - (cont ? 5 : 0) - duration);
+      const span = tip.y - this.level;
+      const front = Math.min(span, 0.5 * 9 * fall * fall + 0.6 * fall);
+      const back = Math.min(span, 0.5 * 9 * endK * endK);
+      const len = front - back;
+      s.visible = flow > 0 && len > 0.005;
+      if (s.visible) this.shapeStream(dip.position, len, back, span, clamp01(1 - endK * 3));
+      const touching = front >= span - 0.001 && back < span - 0.02;
+      this.pourAt.on = touching;
+      coil.visible = touching;
+      if (touching) {
+        coil.position.set(x, this.level + 0.004, z);
+        coil.rotation.y -= 0.12;
+        const w = clamp01(1 - endK * 4);
+        coil.scale.set(w, 0.6 + Math.sin(this.time * 7) * 0.15, w);
+        if (Math.random() < 0.06) this.wave(x, z, 0.008);
+      }
+    }, () => { if (id === this.pourId) { s.visible = dip.visible = coil.visible = false; this.pourAt = null; } });
+  }
+
+  // شكل خيط العسل: أعرض فوق ورفيع تحت، بيتمايل شوي، وبيتمدد عند السطح
+  shapeStream(top, len, gap, span, thick) {
+    const g = this.stream.geometry, pos = g.attributes.position, base = g.userData.base;
+    const r0 = 0.03 * (0.35 + 0.65 * thick);
+    const t = this.time;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+      const s = -by;                                        // 0 فوق → 1 تحت
+      const dist = gap + s * len;                           // المسافة من طرف الملعقة
+      let r = r0 * Math.pow(1 + dist * 5, -0.28);
+      if (dist < 0.06) r *= 1 + (0.06 - dist) * 14;         // بداية الخيط ملزقة بالملعقة
+      const nearSurf = span - dist;
+      if (nearSurf < 0.05) r *= 1 + (0.05 - nearSurf) * 30; // بيفرش عند السطح
+      const sway = Math.min(1, dist / 1.2);
+      const ox = Math.sin(t * 1.9 - dist * 3.2) * 0.022 * sway * (1 - Math.max(0, 1 - nearSurf * 6));
+      const oz = Math.cos(t * 1.4 - dist * 2.6) * 0.016 * sway * (1 - Math.max(0, 1 - nearSurf * 6));
+      pos.setXYZ(i, bx * r + ox, -dist, bz * r + oz);
+    }
+    pos.needsUpdate = true;
+    g.computeVertexNormals();
+    this.stream.position.copy(top);
   }
 
   fillFromEmpty(duration = 2.2, onDone) {
     const target = this.targetLevel();
     this.level = this.levelTarget = BASE + 0.02;
     this.pour(duration + 0.3);
-    this.tween(duration, t => { this.level = this.levelTarget = BASE + 0.02 + (target - BASE - 0.02) * easeOut(t); },
-      () => setTimeout(() => onDone?.(), 400), 0.25);
+    // العسل بيبلش يعلى لما يوصل الخيط للقاع، وبيعلى بشكل منتظم (زي الصب الحقيقي)
+    this.tween(duration, t => { this.level = this.levelTarget = BASE + 0.02 + (target - BASE - 0.02) * (0.15 * t + 0.85 * easeInOut(t)); },
+      () => setTimeout(() => onDone?.(), 400), 0.85);
   }
 
   wave(x, z, a) { this.waves.push({ x, z, a, t: 0 }); }
@@ -803,7 +913,6 @@ export class HoneyJar extends THREE.Group {
       const stop = a.fn(t, a.el);
       if (t >= 1 || stop === true) { this.anims.splice(i, 1); a.done && a.done(); }
     }
-    this.foreverPour?.(1);
     // مستوى العسل يتحرك بنعومة
     this.level += (this.levelTarget - this.level) * Math.min(1, dt * 2.5);
     this.honeySide.scale.y = Math.max(0.001, this.level - BASE);
@@ -846,6 +955,39 @@ function mergeGeos(geos) {
 // ---------------------------------------------------------------
 //  إكسسوارات المشهد: ملعقة عسل خشبية، قطعة شهد، بركة عسل
 // ---------------------------------------------------------------
+// ملعقة عسل مغطاية عسل (للصب داخل البرطمان)
+function makeHoneyDipper(honeyMat) {
+  const group = new THREE.Group();
+  const spin = new THREE.Group();
+  const wood = makeDipper();
+  spin.add(wood);
+  const head = 0.62, pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const y = i / 40 * head;
+    const groove = 0.13 + 0.035 * Math.pow(Math.abs(Math.sin(y / head * Math.PI * 5)), 0.6);
+    // طبقة العسل أسمك تحت (بتنزل بالجاذبية)
+    const coat = 0.02 + 0.03 * (1 - y / head);
+    pts.push(new THREE.Vector2(Math.max(0.001, groove * Math.sin(Math.min(1, i / 6) * Math.PI / 2) + coat), y));
+  }
+  pts.unshift(new THREE.Vector2(0.001, -0.07), new THREE.Vector2(0.05, -0.05));
+  const coatMesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), honeyMat);
+  spin.add(coatMesh);
+  group.add(spin);
+  group.scale.setScalar(0.6);
+  return group;
+}
+
+// لفّة العسل اللي بتتكوّم على السطح مكان ما الخيط بيوقع
+function makeHoneyCoil(mat) {
+  const pts = [];
+  for (let k = 0; k <= 80; k++) {
+    const f = k / 80, a = f * Math.PI * 2 * 2.3;
+    const r = 0.028 + 0.012 * Math.sin(f * Math.PI);
+    pts.push(new THREE.Vector3(Math.cos(a) * r, f * 0.035, Math.sin(a) * r));
+  }
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.011, 8), mat);
+}
+
 export function makeDipper() {
   const pts = [];
   const head = 0.62;
@@ -969,10 +1111,42 @@ function makeCyclorama(color) {
   return m;
 }
 
+// لوح تقديم خشبي حقيقي (صورة خشب حقيقية) تحت البرطمان
+let woodMaps;
+function makeBoard(w = 4.4, d = 3.0, t = 0.14) {
+  if (!woodMaps) {
+    const L = new THREE.TextureLoader();
+    woodMaps = ['diffuse', 'bump', 'roughness'].map(n => {
+      const tx = L.load(`assets/textures/wood_${n}.jpg`);
+      tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(0.22, 0.44); tx.anisotropy = 8;
+      if (n === 'diffuse') tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    });
+  }
+  const shape = new THREE.Shape(), r = 0.35;
+  shape.moveTo(-w / 2 + r, -d / 2);
+  shape.lineTo(w / 2 - r, -d / 2); shape.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
+  shape.lineTo(w / 2, d / 2 - r); shape.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2);
+  shape.lineTo(-w / 2 + r, d / 2); shape.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r);
+  shape.lineTo(-w / 2, -d / 2 + r); shape.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: t - 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.03, bevelSegments: 4, curveSegments: 10 });
+  geo.rotateX(-Math.PI / 2); geo.translate(0, -t + 0.02, 0);
+  const [map, bumpMap, roughnessMap] = woodMaps;
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.5, roughnessMap, roughness: 0.85, color: '#e8d2b4' }));
+  m.receiveShadow = true; m.castShadow = true;
+  return m;
+}
+
+// إضاءة محيطة من صورة HDR حقيقية (انعكاسات طبيعية على الزجاج والعسل)
+let hdrPromise;
+function loadStudioHDR() {
+  return (hdrPromise ||= new RGBELoader().loadAsync('assets/textures/studio.hdr').catch(() => null));
+}
+
 export class JarViewer {
   constructor(container, {
     controls = true, autoRotate = false, bees = 0, camera = [0, 2.6, 8.5], target = [0, 1.55, 0],
-    backdrop = '#ecd3a8', fov = 30, beeCenter, beeRadius,
+    backdrop = '#ecd3a8', fov = 30, beeCenter, beeRadius, board = false, hdri = false,
   } = {}) {
     this.container = container;
     const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -988,7 +1162,20 @@ export class JarViewer {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.02).texture;
     scene.environmentIntensity = 0.9;
-    scene.add(makeCyclorama(backdrop));
+    const cyc = makeCyclorama(backdrop);
+    scene.add(cyc);
+    if (board) {
+      // لوح خشب تحته، والخلفية تنزل بسماكته
+      const b = makeBoard(); b.position.set(0.45, 0, -0.25); scene.add(b);
+      cyc.position.y = -0.14;
+    }
+    if (hdri) loadStudioHDR().then(hdr => {
+      if (!hdr) return;
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = pmrem.fromEquirectangular(hdr).texture;
+      scene.environmentIntensity = 0.75;
+      scene.environmentRotation.y = 2.2;
+    });
 
     this.camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
     this.camera.position.set(...camera);

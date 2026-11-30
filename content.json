@@ -62,31 +62,36 @@
           "id": "almond",
           "name": "لوز",
           "price": 3,
-          "emoji": "🌰"
+          "emoji": "🌰",
+          "img": "https://images.unsplash.com/photo-1600842328856-58ff3578fff8?w=240&h=240&fit=crop&q=75&auto=format"
         },
         {
           "id": "walnut",
           "name": "جوز",
           "price": 4,
-          "emoji": "🥜"
+          "emoji": "🥜",
+          "img": "https://images.unsplash.com/photo-1644245903028-9b184b04e59e?w=240&h=240&fit=crop&q=75&auto=format"
         },
         {
           "id": "hazelnut",
           "name": "بندق",
           "price": 4,
-          "emoji": "🌰"
+          "emoji": "🌰",
+          "img": "https://images.unsplash.com/photo-1546810667-b9eb524e0a0d?w=240&h=240&fit=crop&q=75&auto=format"
         },
         {
           "id": "pistachio",
           "name": "فستق حلبي",
           "price": 6,
-          "emoji": "🟢"
+          "emoji": "🟢",
+          "img": "https://images.unsplash.com/photo-1502825751399-28baa9b81efe?w=240&h=240&fit=crop&q=75&auto=format"
         },
         {
           "id": "cashew",
           "name": "كاجو",
           "price": 5,
-          "emoji": "🥜"
+          "emoji": "🥜",
+          "img": "https://images.unsplash.com/photo-1723466998040-78d7e2ef6d72?w=240&h=240&fit=crop&q=75&auto=format"
         }
       ]
     },
@@ -98,7 +103,8 @@
           "id": "pollen",
           "name": "حبوب اللقاح",
           "price": 4,
-          "emoji": "🟡"
+          "emoji": "🟡",
+          "img": "https://images.pexels.com/photos/5987893/pexels-photo-5987893.jpeg?auto=compress&cs=tinysrgb&w=240&h=240&fit=crop"
         },
         {
           "id": "royaljelly",
@@ -116,7 +122,8 @@
           "id": "comb",
           "name": "قطعة شهد",
           "price": 7,
-          "emoji": "🍯"
+          "emoji": "🍯",
+          "img": "https://images.unsplash.com/photo-1642067958050-bfba120a57e2?w=240&h=240&fit=crop&q=75&auto=format"
         }
       ]
     },
@@ -128,13 +135,15 @@
           "id": "cinnamon",
           "name": "عيدان قرفة",
           "price": 2,
-          "emoji": "🪵"
+          "emoji": "🪵",
+          "img": "https://images.unsplash.com/photo-1720806240247-c216f63615c9?w=240&h=240&fit=crop&q=75&auto=format"
         },
         {
           "id": "sesame",
           "name": "سمسم محمص",
           "price": 2,
-          "emoji": "⚪"
+          "emoji": "⚪",
+          "img": "https://images.unsplash.com/photo-1705026042359-2d5b761845f3?w=240&h=240&fit=crop&q=75&auto=format"
         }
       ]
     }
