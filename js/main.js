@@ -184,10 +184,10 @@ function render() {
         <h4>${esc(i.name)}</h4>
         ${i.details ? `<div class="details">${esc(i.details)}</div>` : ''}
         <div class="ctrl">
-          <div class="qty"><button data-q="${i.key}" data-d="1" aria-label="زيادة">+</button><span>${i.qty}</span><button data-q="${i.key}" data-d="-1" aria-label="إنقاص">−</button></div>
+          <div class="qty"><button data-q="${esc(i.key)}" data-d="1" aria-label="زيادة">+</button><span>${i.qty}</span><button data-q="${esc(i.key)}" data-d="-1" aria-label="إنقاص">−</button></div>
           <b>${money(i.price * i.qty)}</b>
         </div>
-        <button class="link-btn" data-rm="${i.key}">إزالة</button>
+        <button class="link-btn" data-rm="${esc(i.key)}">إزالة</button>
       </div>
     </div>`).join('');
   const sub = cart.subtotal(), del = cart.delivery();
