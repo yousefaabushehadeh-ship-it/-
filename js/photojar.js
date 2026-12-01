@@ -264,6 +264,7 @@ export class PhotoJar {
     mx.filter = `blur(${Math.max(2, Math.round(W * 0.004))}px)`; mx.fillStyle = '#000';
     mx.beginPath(); mx.roundRect(S.x0 * W, S.y0 * H, (S.x1 - S.x0) * W, (S.y1 - S.y0) * H, [S.rTop * W, S.rTop * W, S.r * W, S.r * W]); mx.fill();
     gx.globalCompositeOperation = 'destination-in'; gx.drawImage(mk, 0, 0);
+    { const hx2 = this.hl.getContext('2d'); hx2.globalCompositeOperation = 'destination-in'; hx2.drawImage(mk, 0, 0); hx2.globalCompositeOperation = 'source-over'; }
     // اللي برا الشكل يصير أبيض (شفاف مع multiply)
     gx.globalCompositeOperation = 'destination-over'; gx.fillStyle = '#fff'; gx.fillRect(0, 0, W, H);
     this.glass = glass;
