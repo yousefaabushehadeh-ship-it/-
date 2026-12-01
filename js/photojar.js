@@ -12,7 +12,7 @@ export const JAR_PHOTO = {
   // كل القياسات نسبة من عرض/ارتفاع الصورة
   lid:   { x0: 0.228, x1: 0.800, y0: 0.125, y1: 0.300, topRy: 0.028 },
   neck:  { x0: 0.236, x1: 0.792, y: 0.300 },
-  inner: { x0: 0.262, x1: 0.776, top: 0.330, bottom: 0.792 },
+  inner: { x0: 0.262, x1: 0.776, top: 0.330, bottom: 0.757, floor: 0.700 },
   label: { y0: 0.43, y1: 0.585 },
   cx: 0.515,
 };
@@ -260,7 +260,7 @@ export class PhotoJar {
   geo() {
     const { s, ox, oy } = this.fit, I = JAR_PHOTO.inner, W = this.W, H = this.H;
     const x0 = ox + I.x0 * W * s, x1 = ox + I.x1 * W * s;
-    return { s, ox, oy, x0, x1, cx: (x0 + x1) / 2, rx: (x1 - x0) / 2, top: oy + I.top * H * s, bottom: oy + I.bottom * H * s, ry: (x1 - x0) / 2 * 0.085 };
+    return { s, ox, oy, x0, x1, cx: (x0 + x1) / 2, rx: (x1 - x0) / 2, top: oy + I.top * H * s, bottom: oy + I.bottom * H * s, floor: oy + I.floor * H * s, ry: (x1 - x0) / 2 * 0.085 };
   }
 
   bindDrag() {
@@ -436,11 +436,12 @@ export class PhotoJar {
   }
 
   interiorPath(c, g, topY) {
-    const ry = g.ry * 1.25, b = g.bottom;
+    // قاع البرطمان الحقيقي على شكل U (الزجاج سميك تحت)، مش مستطيل
+    const f = Math.max(topY, g.floor);
     c.beginPath();
     c.moveTo(g.x0, topY);
-    c.lineTo(g.x0, b - ry * 0.4);
-    c.ellipse(g.cx, b - ry * 0.4, g.rx, ry, 0, Math.PI, 0, true);
+    c.lineTo(g.x0, f);
+    c.ellipse(g.cx, f, g.rx, Math.max(1, g.bottom - f), 0, Math.PI, 0, true);
     c.lineTo(g.x1, topY);
     c.closePath();
   }
@@ -469,6 +470,7 @@ export class PhotoJar {
     // سطح العسل
     c.save();
     const ry = g.ry;
+    this.interiorPath(c, g, surf - ry * 2); c.clip();
     c.beginPath(); c.ellipse(g.cx, surf, g.rx, ry, 0, 0, Math.PI * 2); c.clip();
     c.globalCompositeOperation = 'multiply';
     const sg = c.createLinearGradient(0, surf - ry, 0, surf + ry);
