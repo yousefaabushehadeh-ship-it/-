@@ -42,6 +42,9 @@ function hexPath(ctx, cx, cy, r) {
   ctx.closePath();
 }
 
+// صورة الملصق (للبرطمان المصوّر)
+export function labelCanvas(pill, weight) { return makeLabelTexture(pill, weight).image; }
+
 export function drawBeeLogo(ctx, cx, cy, s, ink = '#1d1408') {
   ctx.save();
   ctx.translate(cx, cy); ctx.scale(s, s);
@@ -1291,7 +1294,7 @@ export function webglAvailable() {
 //  صور الإضافات (كومة صغيرة من كل إضافة)
 // ---------------------------------------------------------------
 let mini;
-export function renderIngredientImage(type) {
+export function renderIngredientImage(type, single = false) {
   if (!mini) {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(1); r.setSize(160, 160, false);
@@ -1304,7 +1307,7 @@ export function renderIngredientImage(type) {
   }
   const { r, scene, cam } = mini;
   const g = new THREE.Group();
-  const n = { pollen: 30, sesame: 34, comb: 1, cinnamon: 2, royaljelly: 2, walnut: 3 }[type] ?? 4;
+  const n = single ? 1 : ({ pollen: 30, sesame: 34, comb: 1, cinnamon: 2, royaljelly: 2, walnut: 3 }[type] ?? 4);
   for (let i = 0; i < n; i++) {
     const p = buildPiece(type);
     const a = i / n * Math.PI * 2 + Math.random();
