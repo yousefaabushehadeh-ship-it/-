@@ -388,6 +388,67 @@ function polarDisc(rings = 22, segs = 80) {
 // ---------------------------------------------------------------
 //  البرطمان
 // ---------------------------------------------------------------
+// ---------------------------------------------------------------
+//  مجسم المرطبان من هيقسفيلد (صورة → ثري دي): زجاج + ملصق + غطاء ذهبي
+//  منقسم لجسم وغطاء عشان الغطاء ينفتح ويتسكّر، والزجاج بصير شفاف بالشيدر
+// ---------------------------------------------------------------
+export const JAR_MODEL_URL = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3Msgs0Tx7dUC0RxgojNQhBXl7Ye/a13b1480-0469-4f82-9310-1b9725d76d5a.glb';
+let jarModelPromise;
+export function loadJarModel(url = JAR_MODEL_URL) {
+  return jarModelPromise ||= (async () => {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const gltf = await new GLTFLoader().loadAsync(url);
+    let mesh; gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+    if (!mesh) throw new Error('no mesh');
+    const g = mesh.geometry, pos = g.attributes.position, idx = g.index;
+    g.computeBoundingBox();
+    const bb = g.boundingBox, top = bb.max.y, bottom = bb.min.y;
+    // الغطاء الذهبي = آخر ~15% من الطول
+    const split = bottom + (top - bottom) * 0.872;
+    const body = [], lid = [];
+    for (let i = 0; i < idx.count; i += 3) {
+      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+      const y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+      (y > split ? lid : body).push(a, b, c);
+    }
+    const part = list => {
+      const pg = new THREE.BufferGeometry();
+      for (const [k, v] of Object.entries(g.attributes)) pg.setAttribute(k, v);
+      pg.setIndex(list); return pg;
+    };
+    let R = 0;
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < split) R = Math.max(R, Math.hypot(pos.getX(i), pos.getZ(i))); }
+    const map = mesh.material.map;
+    if (map) map.colorSpace = THREE.SRGBColorSpace;
+    return { body: part(body), lid: part(lid), map, bottom, split, top, R };
+  })().catch(e => { jarModelPromise = null; throw e; });
+}
+
+function makeModelGlass(map, side) {
+  const m = new THREE.MeshPhysicalMaterial({
+    map, metalness: 0, roughness: 0.06, transparent: true, depthWrite: false, side,
+    clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6, specularIntensity: 1,
+  });
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+        float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        float sat = (mx - mn) / (mx + 0.004);
+        // الزجاج بالتكستشر أبيض/رمادي بدون لون، الملصق كريمي/ذهبي
+        float glassK = (1.0 - smoothstep(0.07, 0.16, sat)) * smoothstep(0.55, 0.8, mx);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.98, 0.96), glassK);`)
+      .replace('#include <opaque_fragment>', `
+        float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
+        float spec = dot(totalSpecular, vec3(0.333));
+        float glassA = clamp(0.04 + fres * 0.55 + spec * 1.3, 0.0, 0.9);
+        diffuseColor.a = mix(1.0, glassA, glassK);
+        outgoingLight += vec3(0.85, 0.95, 0.9) * fres * 0.08 * glassK;
+        #include <opaque_fragment>`);
+  };
+  return m;
+}
+
 export class HoneyJar extends THREE.Group {
   constructor({ honey = '#d98d1a', size = 'l', pill = 'العسل الطبيعي', weight, open = false } = {}) {
     super();
@@ -489,6 +550,32 @@ export class HoneyJar extends THREE.Group {
     capGeo.computeVertexNormals();
     this.cap.geometry.dispose(); this.cap.geometry = capGeo;
     this.d = d;
+    if (this.model) this.fitModel(d);
+  }
+
+  // نلبّس البرطمان مجسم هيقسفيلد بدل الزجاج والملصق والغطاء المرسومين
+  useModel(model) {
+    this.model = model;
+    this.glass.visible = this.threads.visible = this.label.visible = this.labelBack.visible = false;
+    this.capMat.visible = false;
+    this.mBack = new THREE.Mesh(model.body, makeModelGlass(model.map, THREE.BackSide));
+    this.mFront = new THREE.Mesh(model.body, makeModelGlass(model.map, THREE.FrontSide));
+    this.mBack.renderOrder = 9; this.mFront.renderOrder = 10;
+    this.mLid = new THREE.Mesh(model.lid, new THREE.MeshStandardMaterial({ map: model.map, metalness: 0.45, roughness: 0.32, envMapIntensity: 1.3 }));
+    this.mLid.castShadow = true;
+    this.add(this.mBack, this.mFront);
+    this.cap.add(this.mLid);
+    this.fitModel(this.d);
+    this.placeCap(this.open ? 1 : 0);
+    return this;
+  }
+
+  fitModel(d) {
+    const m = this.model;
+    const sx = (d.R + 0.012) / m.R, sy = d.H / (m.split - m.bottom);
+    for (const o of [this.mBack, this.mFront]) { o.scale.set(sx, sy, sx); o.position.y = -m.bottom * sy; }
+    this.mLid.scale.set(sx, sy, sx);
+    this.mLid.position.y = -m.split * sy;
   }
 
   setLabel(pill, weight) {
@@ -500,7 +587,7 @@ export class HoneyJar extends THREE.Group {
   capPose(t) {
     const d = this.d;
     return {
-      closed: new THREE.Vector3(0, d.H - d.capH * 0.62, 0),
+      closed: new THREE.Vector3(0, this.model ? d.H : d.H - d.capH * 0.62, 0),
       open: new THREE.Vector3(d.R + d.capR * 0.55, 0, -d.R * 1.25),
     };
   }
