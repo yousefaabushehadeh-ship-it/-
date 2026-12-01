@@ -217,11 +217,13 @@ export class PhotoJar {
     const soft = canvas(W, H), sx = soft.getContext('2d');
     sx.drawImage(base, 0, 0);
     sx.globalCompositeOperation = 'destination-in';
-    // قناع بيضاوي حوالين البرطمان بدل المستطيل، عشان ما يبين مربع ورا البرطمان
-    sx.save(); sx.translate(JAR_PHOTO.cx * W, 0.5 * H); sx.scale(0.55 * W, 0.6 * H);
-    const rg = sx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    rg.addColorStop(0, '#000'); rg.addColorStop(0.8, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    sx.fillStyle = rg; sx.fillRect(-2, -2, 4, 4); sx.restore();
+    // أطراف ناعمة عريضة (الزوايا بتطلع مدوّرة لأنها حاصل ضرب التدرجين)
+    const gh = sx.createLinearGradient(0, 0, W, 0);
+    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(0.17, '#000'); gh.addColorStop(0.85, '#000'); gh.addColorStop(1, 'rgba(0,0,0,0)');
+    sx.fillStyle = gh; sx.fillRect(0, 0, W, H);
+    const gv = sx.createLinearGradient(0, 0, 0, H);
+    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.1, '#000'); gv.addColorStop(0.88, '#000'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+    sx.fillStyle = gv; sx.fillRect(0, 0, W, H);
     this.base = base; this.soft = soft;
     // لمعات الزجاج: الفرق بين الصورة ونسخة مموّهة منها (بس الفاتح)
     const bl = canvas(W, H), blx = bl.getContext('2d', { willReadFrequently: true });
@@ -237,9 +239,17 @@ export class PhotoJar {
     this.hl = hl;
     // خلفية: الصورة مموّهة كبيرة (بتعبي أطراف الشاشة)
     const bg = canvas(W / 4, H / 4), bgx = bg.getContext('2d');
-    // خلفية ناعمة جداً من ألوان الصورة نفسها (بدون شكل البرطمان المكبّر وراه)
-    bgx.drawImage(base, 0, 0, 4, 4, 0, 0, bg.width, bg.height);
-    bgx.filter = 'blur(28px)'; bgx.drawImage(base, 0, 0, bg.width, bg.height); bgx.filter = 'none';
+    // خلفية بلون أطراف الصورة نفسها، عشان الصورة تذوب فيها وما يبين مربع
+    const tiny = canvas(16, 16), tx = tiny.getContext('2d', { willReadFrequently: true }); tx.drawImage(base, 0, 0, 16, 16);
+    const td = tx.getImageData(0, 0, 16, 16).data; let er = 0, eg = 0, eb = 0, en = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (x > 1 && x < 14 && y > 1 && y < 14) continue;
+      const i = (y * 16 + x) * 4; er += td[i]; eg += td[i + 1]; eb += td[i + 2]; en++;
+    }
+    const edge = [er / en, eg / en, eb / en];
+    const rgr = bgx.createRadialGradient(bg.width / 2, bg.height * 0.45, 0, bg.width / 2, bg.height * 0.45, bg.width * 0.8);
+    rgr.addColorStop(0, rgba(mix(edge, [255, 255, 255], 0.12))); rgr.addColorStop(1, rgba(mix(edge, [90, 70, 50], 0.12)));
+    bgx.fillStyle = rgr; bgx.fillRect(0, 0, bg.width, bg.height);
     this.bg = bg;
   }
 
