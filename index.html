@@ -34,8 +34,7 @@
         </div>
       </div>
       <div class="hero-stage reveal d2">
-        <div class="stage-3d" id="heroStage"></div>
-        <span class="drag-hint">↔ اسحب لتدوير البرطمان</span>
+        <img class="hero-photo" id="heroPhoto" src="assets/photos/hero.webp" width="896" height="1120" fetchpriority="high" alt="برطمانات عسل بيي هاوس مع الشهد والمكسرات">
       </div>
     </div>
   </section>
@@ -121,28 +120,19 @@
   import { initLayout } from './js/main.js';
   import { PRODUCTS } from './js/data.js';
   import { mountProducts } from './js/products.js';
-  import { JarViewer, HoneyJar, webglAvailable, makeDipper, makePuddle, makeCombSlab } from './js/jar3d.js';
 
   initLayout();
 
-  const stage = document.getElementById('heroStage');
-  if (webglAvailable()) {
-    await document.fonts.ready.catch(() => {});
-    // مشهد زي صورة المنتج: برطمان كيلو مسكّر + نص كيلو مفتوح والعسل ينزل فيه
-    const viewer = new JarViewer(stage, { controls: true, bees: 3, camera: [0.9, 2.9, 10.6], target: [0.25, 1.45, 0], beeCenter: { x: 0.3, z: 0 }, beeRadius: [2.4, 3.1] });
-    viewer.controls.enableZoom = false;
-    const big = viewer.addJar(new HoneyJar({ honey: '#dd921b', size: 'l', weight: '1 كغم' }));
-    big.position.set(-0.75, 0, -0.2); big.rotation.y = 0.25;
-    const small = viewer.addJar(new HoneyJar({ honey: '#dd921b', size: 'm', weight: '500 غم', open: true }));
-    small.position.set(1.25, 0, 0.55); small.rotation.y = -0.35;
-    const dipper = makeDipper();
-    dipper.rotation.set(0, -0.45, Math.PI / 2 - 0.06); dipper.position.set(0.15, 0.17, 2.05);
-    viewer.scene.add(dipper);
-    const puddle = makePuddle('#dd921b'); puddle.position.set(-0.55, 0.002, 2.05); viewer.scene.add(puddle);
-    const comb = makeCombSlab(); comb.rotation.set(-Math.PI / 2 + 0.55, 0, 0.45); comb.position.set(2.1, 0.45, 1.6); viewer.scene.add(comb);
-    small.fillFromEmpty(3, () => small.pour(0, { forever: true, x: 0.08, z: 0.05 }));
-  } else {
-    stage.innerHTML = '<div class="fallback-jar"><img src="assets/logo.svg" alt=""></div>';
+  // حركة خفيفة للصورة مع الماوس (إحساس عمق بدون ثري دي ثقيل)
+  const hero = document.getElementById('heroPhoto');
+  if (hero && matchMedia('(hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const box = hero.parentElement;
+    box.addEventListener('pointermove', e => {
+      const r = box.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      hero.style.transform = `scale(1.06) translate(${-x * 14}px, ${-y * 14}px)`;
+    });
+    box.addEventListener('pointerleave', () => { hero.style.transform = ''; });
   }
 
   const featured = ['p-sidr', 'p-nuts', 'p-energy', 'p-comb'].map(id => PRODUCTS.find(p => p.id === id));

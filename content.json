@@ -160,7 +160,7 @@
       "jar": {
         "honey": "#a4560f"
       },
-      "image": "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=800&h=880&fit=crop&q=80&auto=format"
+      "image": "assets/photos/products/p-sidr.webp"
     },
     {
       "id": "p-thyme",
@@ -172,7 +172,7 @@
       "jar": {
         "honey": "#c97a16"
       },
-      "image": "https://images.pexels.com/photos/13246534/pexels-photo-13246534.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-thyme.webp"
     },
     {
       "id": "p-citrus",
@@ -184,7 +184,7 @@
       "jar": {
         "honey": "#eaa823"
       },
-      "image": "https://images.unsplash.com/photo-1471943311424-646960669fbc?w=800&h=880&fit=crop&q=80&auto=format"
+      "image": "assets/photos/products/p-citrus.webp"
     },
     {
       "id": "p-wild",
@@ -196,7 +196,7 @@
       "jar": {
         "honey": "#dd921b"
       },
-      "image": "https://images.unsplash.com/photo-1587049352851-8d4e89133924?w=800&h=880&fit=crop&q=80&auto=format"
+      "image": "assets/photos/products/p-wild.webp"
     },
     {
       "id": "p-nuts",
@@ -214,7 +214,7 @@
           "hazelnut": 2
         }
       },
-      "image": "https://images.pexels.com/photos/35042439/pexels-photo-35042439.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-nuts.webp"
     },
     {
       "id": "p-energy",
@@ -230,7 +230,7 @@
           "pollen": 2
         }
       },
-      "image": "https://images.pexels.com/photos/19702483/pexels-photo-19702483.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-energy.webp"
     },
     {
       "id": "p-pist",
@@ -245,7 +245,7 @@
           "pistachio": 3
         }
       },
-      "image": "https://images.pexels.com/photos/35042436/pexels-photo-35042436.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-pist.webp"
     },
     {
       "id": "p-comb",
@@ -260,7 +260,7 @@
           "comb": 2
         }
       },
-      "image": "https://images.unsplash.com/photo-1642067958024-1a2d9f836920?w=800&h=880&fit=crop&q=80&auto=format"
+      "image": "assets/photos/products/p-comb.webp"
     },
     {
       "id": "p-pollen",
@@ -273,7 +273,7 @@
         "honey": null,
         "pollenFill": true
       },
-      "image": "https://images.pexels.com/photos/5987893/pexels-photo-5987893.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-pollen.webp"
     },
     {
       "id": "p-prop",
@@ -288,7 +288,7 @@
           "propolis": 3
         }
       },
-      "image": "https://images.pexels.com/photos/41215490/pexels-photo-41215490.jpeg?auto=compress&cs=tinysrgb&w=800&h=880&fit=crop"
+      "image": "assets/photos/products/p-prop.webp"
     }
   ],
   "texts": {},
