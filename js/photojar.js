@@ -6,9 +6,9 @@
 //  - اسحب يمين/شمال لتلف البرطمان وتشوفه من كل الجهات
 // ===================================================================
 
-// صورة مجانية من Unsplash (برطمان زجاج بغطا معدن على خلفية فاتحة)
+// صورة برطمان زجاج (أصلها مجانية من Unsplash، محفوظة عنا عشان ما نعتمد على موقع ثاني)
 export const JAR_PHOTO = {
-  src: 'https://images.unsplash.com/photo-1594813591867-02e797aa4581?w=1400&q=82&auto=format&fm=jpg',
+  src: new URL('../assets/photos/jar-glass.jpg', import.meta.url).href,
   // كل القياسات نسبة من عرض/ارتفاع الصورة
   lid:   { x0: 0.228, x1: 0.800, y0: 0.125, y1: 0.300, topRy: 0.028 },
   neck:  { x0: 0.236, x1: 0.792, y: 0.300 },
@@ -19,13 +19,32 @@ export const JAR_PHOTO = {
 };
 
 // صور حقيقية للإضافات: بتنقص من الصورة بمتصفح الزائر (الخلفية بيضا)
-export const PHOTO_CUTOUTS = {
-  almond: {
-    src: 'https://images.unsplash.com/photo-1600842328856-58ff3578fff8?w=1800&q=85&auto=format&fm=jpg',
-    W: 1400, erode: 7, minA: 600, maxA: 2600, n: 6,
-    fg: (r, g, b, s, mx) => s > 0.45 && mx > 100,
-  },
-};
+export const PHOTO_CUTOUTS = {};
+
+// حبات حقيقية مقصوصة جاهزة (معمولة بهيقسفيلد): كل ملف شريط فيه حبات بخلايا 160×160 وخلفية شفافة
+export const PIECE_STRIPS = { almond: 6, walnut: 5, hazelnut: 6, pistachio: 8, cashew: 6, propolis: 6, royaljelly: 5, comb: 3, cinnamon: 3 };
+const PIECE_CELL = 160;
+
+async function pieceSprites(type) {
+  const img = await loadImage(new URL(`../assets/photos/pieces/${type}.webp`, import.meta.url).href);
+  const n = Math.round(img.width / PIECE_CELL), out = [];
+  for (let i = 0; i < n; i++) {
+    const c = canvas(PIECE_CELL, PIECE_CELL), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, i * PIECE_CELL, 0, PIECE_CELL, PIECE_CELL, 0, 0, PIECE_CELL, PIECE_CELL);
+    // نقص على حدود الحبة عشان الحجم بالبرطمان يضل مظبوط
+    const d = x.getImageData(0, 0, PIECE_CELL, PIECE_CELL).data;
+    let x0 = PIECE_CELL, y0 = PIECE_CELL, x1 = -1, y1 = -1;
+    for (let p = 0; p < PIECE_CELL * PIECE_CELL; p++) if (d[p * 4 + 3] > 24) {
+      const px = p % PIECE_CELL, py = (p / PIECE_CELL) | 0;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+    }
+    if (x1 < x0) continue;
+    const o = canvas(x1 - x0 + 1, y1 - y0 + 1);
+    o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    out.push(o);
+  }
+  return out;
+}
 
 const clamp01 = t => Math.min(1, Math.max(0, t));
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -102,12 +121,12 @@ export async function cutoutSprites(cfg) {
 
 // مكان الحبات: كل إضافة كم حبة بالحصة وقديش حجمها نسبة لعرض البرطمان
 const KIND = {
-  almond:     { n: 5,  size: 0.19, mode: 'pack' },
-  walnut:     { n: 3,  size: 0.22, mode: 'pack' },
-  hazelnut:   { n: 5,  size: 0.15, mode: 'pack' },
-  pistachio:  { n: 6,  size: 0.13, mode: 'pack' },
-  cashew:     { n: 4,  size: 0.17, mode: 'pack' },
-  propolis:   { n: 4,  size: 0.12, mode: 'pack' },
+  almond:     { n: 5,  size: 0.22, mode: 'pack' },
+  walnut:     { n: 3,  size: 0.25, mode: 'pack' },
+  hazelnut:   { n: 5,  size: 0.17, mode: 'pack' },
+  pistachio:  { n: 6,  size: 0.15, mode: 'pack' },
+  cashew:     { n: 4,  size: 0.2, mode: 'pack' },
+  propolis:   { n: 4,  size: 0.14, mode: 'pack' },
   royaljelly: { n: 3,  size: 0.14, mode: 'float' },
   pollen:     { n: 26, size: 0.035, mode: 'disperse' },
   sesame:     { n: 34, size: 0.03, mode: 'disperse' },
@@ -153,7 +172,10 @@ export class PhotoJar {
     this.resize();
     new ResizeObserver(() => this.resize()).observe(this.container);
     this.bindDrag();
-    // صور اللوز الحقيقية (لو ما زبطت بنضل على صور المجسم)
+    // صور الحبات الحقيقية (لو ما زبطت بنضل على صور المجسم)
+    for (const type of Object.keys(PIECE_STRIPS)) {
+      pieceSprites(type).then(list => { if (list.length) { this.sprites[type] = list; this.items.forEach(it => { if (it.type === type) it.sprite = list[it.k % list.length]; }); } }).catch(() => {});
+    }
     for (const [type, cfg] of Object.entries(PHOTO_CUTOUTS)) {
       cutoutSprites(cfg).then(list => { if (list.length >= 2) { this.sprites[type] = list; this.items.forEach(it => { if (it.type === type) it.sprite = list[it.k % list.length]; }); } }).catch(() => {});
     }
@@ -593,7 +615,7 @@ export class PhotoJar {
     if (surf != null && this.honey && it.inHoney && y > surf) {
       c.save();
       c.translate(x, y); c.rotate(it.rot); c.scale(it.flip, 1);
-      c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.35;
+      c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.2;
       const t2 = this.tint || (this.tint = canvas(64, 64));
       const tx = t2.getContext('2d'); t2.width = sp.width; t2.height = sp.height;
       tx.drawImage(sp, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = rgba(this.honeyCol); tx.fillRect(0, 0, sp.width, sp.height);

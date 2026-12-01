@@ -63,35 +63,35 @@
           "name": "لوز",
           "price": 3,
           "emoji": "🌰",
-          "img": "https://images.unsplash.com/photo-1600842328856-58ff3578fff8?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/almond.webp"
         },
         {
           "id": "walnut",
           "name": "جوز",
           "price": 4,
           "emoji": "🥜",
-          "img": "https://images.unsplash.com/photo-1644245903028-9b184b04e59e?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/walnut.webp"
         },
         {
           "id": "hazelnut",
           "name": "بندق",
           "price": 4,
           "emoji": "🌰",
-          "img": "https://images.unsplash.com/photo-1546810667-b9eb524e0a0d?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/hazelnut.webp"
         },
         {
           "id": "pistachio",
           "name": "فستق حلبي",
           "price": 6,
           "emoji": "🟢",
-          "img": "https://images.unsplash.com/photo-1502825751399-28baa9b81efe?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/pistachio.webp"
         },
         {
           "id": "cashew",
           "name": "كاجو",
           "price": 5,
           "emoji": "🥜",
-          "img": "https://images.unsplash.com/photo-1723466998040-78d7e2ef6d72?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/cashew.webp"
         }
       ]
     },
@@ -104,26 +104,28 @@
           "name": "حبوب اللقاح",
           "price": 4,
           "emoji": "🟡",
-          "img": "https://images.pexels.com/photos/5987893/pexels-photo-5987893.jpeg?auto=compress&cs=tinysrgb&w=240&h=240&fit=crop"
+          "img": "assets/photos/ingredients/pollen.webp"
         },
         {
           "id": "royaljelly",
           "name": "غذاء ملكي",
           "price": 8,
-          "emoji": "⚪"
+          "emoji": "⚪",
+          "img": "assets/photos/ingredients/royaljelly.webp"
         },
         {
           "id": "propolis",
           "name": "عكبر (بروبوليس)",
           "price": 6,
-          "emoji": "🟤"
+          "emoji": "🟤",
+          "img": "assets/photos/ingredients/propolis.webp"
         },
         {
           "id": "comb",
           "name": "قطعة شهد",
           "price": 7,
           "emoji": "🍯",
-          "img": "https://images.unsplash.com/photo-1642067958050-bfba120a57e2?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/comb.webp"
         }
       ]
     },
@@ -136,14 +138,14 @@
           "name": "عيدان قرفة",
           "price": 2,
           "emoji": "🪵",
-          "img": "https://images.unsplash.com/photo-1720806240247-c216f63615c9?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/cinnamon.webp"
         },
         {
           "id": "sesame",
           "name": "سمسم محمص",
           "price": 2,
           "emoji": "⚪",
-          "img": "https://images.unsplash.com/photo-1705026042359-2d5b761845f3?w=240&h=240&fit=crop&q=75&auto=format"
+          "img": "assets/photos/ingredients/sesame.webp"
         }
       ]
     }
