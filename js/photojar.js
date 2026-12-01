@@ -110,7 +110,7 @@ const KIND = {
   royaljelly: { n: 3,  size: 0.14, mode: 'float' },
   pollen:     { n: 26, size: 0.035, mode: 'disperse' },
   sesame:     { n: 34, size: 0.03, mode: 'disperse' },
-  comb:       { n: 1,  size: 0.45, mode: 'comb' },
+  comb:       { n: 1,  size: 0.34, mode: 'comb' },
   cinnamon:   { n: 1,  size: 0.62, mode: 'stick' },
 };
 
