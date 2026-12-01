@@ -38,7 +38,15 @@ export async function mountProducts(grid, list = PRODUCTS) {
     images[p.id] = p.image;
     const media = grid.querySelector(`[data-id="${CSS.escape(p.id)}"] .media`);
     media.querySelector('.skeleton')?.remove();
-    const img = new Image(); img.src = p.image; img.alt = p.name; img.loading = 'lazy';
+    const img = new Image(); img.alt = p.name; img.loading = 'lazy';
+    // لو الصورة ما حمّلت: بدل الأيقونة المكسورة نرسم البرطمان
+    img.onerror = async () => {
+      img.remove();
+      if (!webglAvailable()) return;
+      images[p.id] = await renderJarImage({ ...p.jar, size: p.size }, p.name);
+      const j = new Image(); j.src = images[p.id]; j.alt = p.name; j.className = 'jar-fallback'; media.appendChild(j);
+    };
+    img.src = p.image;
     media.appendChild(img);
   }
   // المنتجات اللي ما إلها صورة: نرسم برطمان ثلاثي الأبعاد

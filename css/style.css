@@ -427,3 +427,64 @@ p { margin: 0 0 1em; }
 .pay-box span { font-weight: 800; direction: ltr; text-align: right; }
 .pay-box span:empty { display: none; }
 .pay-box small { color: var(--muted); }
+
+/* ===================================================================
+   لمسة أفخم: حدود أنعم، ظلال ناعمة، أيقونات خطية، ومتجر بعمودين عالموبايل
+   =================================================================== */
+:root {
+  --edge: rgba(58, 38, 24, .14);
+  --soft: 0 1px 2px rgba(58,38,24,.06), 0 12px 32px -14px rgba(58,38,24,.28);
+  --soft-lg: 0 2px 4px rgba(58,38,24,.06), 0 30px 60px -24px rgba(58,38,24,.4);
+}
+.feature, .product, .tl-card, .season, .process .step, .chip, .cream-bg, .stage-pill, .stage-price,
+.modal-card, .cart-item img, .cart-item .ph { border-width: 1px; border-color: var(--edge); }
+.feature, .tl-card, .season, .process .step { background: #fff; box-shadow: var(--soft); }
+.feature:hover { transform: translateY(-4px); }
+.feature .ico { clip-path: none; border-radius: 16px; background: var(--cream); color: var(--honey); border: 1px solid rgba(232,154,18,.35); }
+.feature .ico svg { width: 28px; height: 28px; }
+.hero-stage, .photo-hex { border-width: 1px; border-color: var(--edge); box-shadow: var(--soft-lg); }
+.modal-card { box-shadow: var(--soft-lg); }
+.hero, .page-hero, .site-header, .drawer-head { border-bottom-width: 1px; }
+.drip path { stroke-width: 1.2; }
+.chip { background: #fff; }
+.chip.active, .chip:hover { border-color: var(--ink); }
+
+/* بطاقة المنتج */
+.product { background: #fff; box-shadow: var(--soft); transition: box-shadow .3s, transform .3s; }
+.product:hover { box-shadow: var(--soft-lg); transform: translateY(-4px); }
+.product .media { border-bottom: 0; background: linear-gradient(180deg, #fff7df, #fbe7b0); }
+.product .media::before { opacity: .35; }
+.product .media img.jar-fallback { object-fit: contain; padding: 8%; }
+.product .meta .btn { border-width: 1.5px; }
+.btn { border-width: 1.5px; }
+.btn:hover { box-shadow: 0 10px 22px -10px rgba(58,38,24,.45); }
+
+/* بانر الخلطات: صور حقيقية بدل الإيموجي */
+.floaters .bubble {
+  position: absolute; width: 92px; height: 92px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--yellow); box-shadow: 0 14px 28px -10px rgba(0,0,0,.6); animation: float 6s ease-in-out infinite;
+}
+.floaters .bubble:nth-child(2n) { width: 72px; height: 72px; }
+.floaters .bubble:nth-child(3n) { width: 110px; height: 110px; }
+
+/* المتجر عالموبايل: منتجين جنب بعض */
+@media (max-width: 600px) {
+  .products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .product .media { aspect-ratio: 1; }
+  .product .body { padding: 10px 12px 12px; }
+  .product h3 { font-size: 15px; }
+  .product .desc { font-size: 12.5px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .product .meta { flex-direction: column; align-items: stretch; gap: 8px; }
+  .price { font-size: 17px; }
+  .product .meta .btn { padding: 8px 10px; font-size: 14px; }
+  .badge { top: 8px; right: 8px; font-size: 11px; padding: 2px 9px; }
+  .features { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .feature { padding: 18px 14px; }
+  .feature h3 { font-size: 16px; }
+  .feature p { font-size: 13px; }
+  .hero-badges { gap: 18px; }
+  .hero-badges div { font-size: 22px; flex: 1; min-width: 0; }
+  .section { padding: 64px 0; }
+  .floaters .bubble { width: 70px; height: 70px; }
+  .floaters .bubble:nth-child(3n) { width: 84px; height: 84px; }
+}
