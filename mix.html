@@ -67,7 +67,7 @@
 <script type="module">
   import { initLayout, cart, toast } from './js/main.js';
   import { HONEY_TYPES, SIZES, INGREDIENT_GROUPS, INGREDIENTS, MAX_PORTIONS, money, esc, safeColor } from './js/data.js';
-  import { JarViewer, HoneyJar, webglAvailable, renderIngredientImage, labelCanvas, loadJarModel } from './js/jar3d.js';
+  import { JarViewer, HoneyJar, webglAvailable, renderIngredientImage, labelCanvas } from './js/jar3d.js';
   import { PhotoJar } from './js/photojar.js';
 
   initLayout();
@@ -133,22 +133,15 @@
 
   if (has3D) {
     await document.fonts.ready.catch(() => {});
-    const narrow = matchMedia('(max-width: 960px)').matches;   // على الموبايل نرفع البرطمان فوق شريط السعر
-    const make3D = () => {
+    // أول إشي: برطمان من صورة حقيقية. لو الصورة ما فتحت → البرطمان الثلاثي الأبعاد
+    try {
+      const pj = await new PhotoJar($('#mixStage'), { size: state.size, spriteFor, labelSrc: labelCanvas }).init();
+      jar = pj; viewer = { snapshot: () => pj.snapshot() };
+      $('#mixStage').classList.add('is-photo');
+    } catch (e) {
+      const narrow = matchMedia('(max-width: 960px)').matches;   // على الموبايل نرفع البرطمان فوق شريط السعر
       viewer = new JarViewer($('#mixStage'), { controls: true, bees: 2, camera: narrow ? [0, 2.2, 9.6] : [0, 2.7, 8.4], target: narrow ? [0.25, 0.95, 0] : [0.25, 1.3, 0], beeRadius: [2.2, 2.8], board: true, hdri: true });
       jar = viewer.addJar(new HoneyJar({ honey: null, size: state.size, pill: 'خلطتي الخاصة', weight: sizeObj().name, open: true }));
-    };
-    // أول إشي: مرطبان بيي هاوس الثلاثي الأبعاد (مجسم هيقسفيلد) ← لو ما فتح: البرطمان المصوّر ← البرطمان المرسوم
-    try {
-      const model = await Promise.race([loadJarModel(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
-      make3D(); jar.useModel(model);
-      $('#mixStage').classList.add('is-model');
-    } catch (e) {
-      try {
-        const pj = await new PhotoJar($('#mixStage'), { size: state.size, spriteFor, labelSrc: labelCanvas }).init();
-        jar = pj; viewer = { snapshot: () => pj.snapshot() };
-        $('#mixStage').classList.add('is-photo');
-      } catch (e2) { make3D(); }
     }
     jar.setLabel?.(state.name || 'خلطتي الخاصة', sizeObj().name);
     window.__beeJar = jar; // للتجربة من المتصفح
