@@ -222,7 +222,7 @@ export class PhotoJar {
     gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(0.17, '#000'); gh.addColorStop(0.85, '#000'); gh.addColorStop(1, 'rgba(0,0,0,0)');
     sx.fillStyle = gh; sx.fillRect(0, 0, W, H);
     const gv = sx.createLinearGradient(0, 0, 0, H);
-    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.1, '#000'); gv.addColorStop(0.88, '#000'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.17, '#000'); gv.addColorStop(0.88, '#000'); gv.addColorStop(1, 'rgba(0,0,0,0)');
     sx.fillStyle = gv; sx.fillRect(0, 0, W, H);
     this.base = base; this.soft = soft;
     // لمعات الزجاج: الفرق بين الصورة ونسخة مموّهة منها (بس الفاتح)
@@ -248,7 +248,7 @@ export class PhotoJar {
     }
     const edge = [er / en, eg / en, eb / en];
     const rgr = bgx.createRadialGradient(bg.width / 2, bg.height * 0.45, 0, bg.width / 2, bg.height * 0.45, bg.width * 0.8);
-    rgr.addColorStop(0, rgba(mix(edge, [255, 255, 255], 0.12))); rgr.addColorStop(1, rgba(mix(edge, [90, 70, 50], 0.12)));
+    rgr.addColorStop(0, rgba(mix(edge, [255, 255, 255], 0.62))); rgr.addColorStop(0.55, rgba(mix(edge, [255, 255, 255], 0.3))); rgr.addColorStop(1, rgba(mix(edge, [90, 70, 50], 0.06)));
     bgx.fillStyle = rgr; bgx.fillRect(0, 0, bg.width, bg.height);
     this.bg = bg;
   }
