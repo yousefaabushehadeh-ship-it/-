@@ -13,6 +13,7 @@ export const JAR_PHOTO = {
   lid:   { x0: 0.228, x1: 0.800, y0: 0.125, y1: 0.300, topRy: 0.028 },
   neck:  { x0: 0.236, x1: 0.792, y: 0.300 },
   inner: { x0: 0.262, x1: 0.776, top: 0.330, bottom: 0.757, floor: 0.700 },
+  silhouette: { x0: 0.203, x1: 0.806, y0: 0.268, y1: 0.858, r: 0.075, rTop: 0.03 },
   label: { y0: 0.43, y1: 0.585 },
   cx: 0.515,
 };
@@ -139,7 +140,7 @@ export class PhotoJar {
     this.lidT = 0;                           // 0 مسكّر، 1 مشال
     this.lidOpen = false;
     this.pourT = -1;
-    this.scaleK = size === 'l' ? 1 : 0.9; this.scaleTo = this.scaleK;
+    this.scaleK = size === 'l' ? 1 : 0.74; this.scaleTo = this.scaleK;
     this.labelText = ['خلطتي الخاصة', ''];
     this.time = 0;
   }
@@ -147,6 +148,7 @@ export class PhotoJar {
   async init() {
     const img = this.img = await loadImage(JAR_PHOTO.src);
     this.prepare(img);
+    loadImage(new URL('../assets/textures/wood_diffuse.jpg', import.meta.url).href).then(w => { this.wood = w; this.sceneKey = null; }).catch(() => {});
     this.container.appendChild(this.cv);
     this.resize();
     new ResizeObserver(() => this.resize()).observe(this.container);
@@ -251,6 +253,67 @@ export class PhotoJar {
     rgr.addColorStop(0, rgba(mix(edge, [255, 255, 255], 0.62))); rgr.addColorStop(0.55, rgba(mix(edge, [255, 255, 255], 0.3))); rgr.addColorStop(1, rgba(mix(edge, [90, 70, 50], 0.06)));
     bgx.fillStyle = rgr; bgx.fillRect(0, 0, bg.width, bg.height);
     this.bg = bg;
+    // الزجاج لحاله: خلفية الصورة بتصير أبيض (بتختفي مع multiply) ومقصوص على شكل البرطمان
+    const ref = [0.12, 0.88].map(fx => { const d = bx.getImageData(Math.round(fx * W) - 4, Math.round(0.55 * H) - 4, 8, 8).data; let r = 0, g2 = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g2 += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g2 / n, b / n]; });
+    const rf = [0, 1, 2].map(i => Math.max(150, (ref[0][i] + ref[1][i]) / 2 * 0.985));
+    const glass = canvas(W, H), gx = glass.getContext('2d', { willReadFrequently: true });
+    const GD = bx.getImageData(0, 0, W, H);
+    for (let i = 0; i < GD.data.length; i += 4) for (let k = 0; k < 3; k++) GD.data[i + k] = Math.min(255, GD.data[i + k] * 255 / rf[k]);
+    gx.putImageData(GD, 0, 0);
+    const S = JAR_PHOTO.silhouette, mk = canvas(W, H), mx = mk.getContext('2d');
+    mx.filter = `blur(${Math.max(2, Math.round(W * 0.004))}px)`; mx.fillStyle = '#000';
+    mx.beginPath(); mx.roundRect(S.x0 * W, S.y0 * H, (S.x1 - S.x0) * W, (S.y1 - S.y0) * H, [S.rTop * W, S.rTop * W, S.r * W, S.r * W]); mx.fill();
+    gx.globalCompositeOperation = 'destination-in'; gx.drawImage(mk, 0, 0);
+    // اللي برا الشكل يصير أبيض (شفاف مع multiply)
+    gx.globalCompositeOperation = 'destination-over'; gx.fillStyle = '#fff'; gx.fillRect(0, 0, W, H);
+    this.glass = glass;
+  }
+
+  // المشهد: حيط دافي مع أضواء ناعمة + طاولة خشب، البرطمان قاعد عليها
+  buildScene() {
+    const cw = this.cw, ch = this.ch, dpr = this.dpr;
+    const key = cw + 'x' + ch + 'x' + dpr;
+    if (this.sceneKey === key) return this.scene;
+    const sc = canvas(Math.round(cw * dpr), Math.round(ch * dpr)), x = sc.getContext('2d');
+    x.scale(dpr, dpr);
+    const free = ch - 130, yb = free - 0.02 * ch;           // تحت البرطمان (ثابت لكل الأحجام)
+    const yh = yb - Math.min(70, ch * 0.13);                 // خط آخر الطاولة
+    // الحيط
+    const wall = x.createLinearGradient(0, 0, 0, yh);
+    wall.addColorStop(0, '#f3e2c0'); wall.addColorStop(1, '#e6c48c');
+    x.fillStyle = wall; x.fillRect(0, 0, cw, yh + 2);
+    // ضو شباك من فوق اليمين
+    const win = x.createRadialGradient(cw * 0.78, ch * 0.05, 0, cw * 0.78, ch * 0.05, Math.max(cw, ch) * 0.7);
+    win.addColorStop(0, 'rgba(255,250,235,.85)'); win.addColorStop(1, 'rgba(255,250,235,0)');
+    x.fillStyle = win; x.fillRect(0, 0, cw, yh + 2);
+    // أضواء مموّهة (بوكيه)
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    x.save(); x.filter = `blur(${Math.round(Math.min(cw, ch) * 0.012)}px)`;
+    for (let i = 0; i < 16; i++) {
+      const r = (0.025 + rnd() * 0.06) * Math.min(cw, ch) * 1.4, px = rnd() * cw, py = rnd() * yh * 0.85;
+      x.fillStyle = `rgba(255,${200 + Math.round(rnd() * 40)},${110 + Math.round(rnd() * 60)},${0.12 + rnd() * 0.22})`;
+      x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+    // الطاولة
+    const tg = x.createLinearGradient(0, yh, 0, ch);
+    tg.addColorStop(0, '#b07a44'); tg.addColorStop(0.5, '#8f5a2c'); tg.addColorStop(1, '#6e4220');
+    x.fillStyle = tg; x.fillRect(0, yh, cw, ch - yh);
+    if (this.wood) {
+      x.save(); x.globalAlpha = 0.85; x.globalCompositeOperation = 'multiply';
+      const ww = cw * 1.2, wh = (ch - yh) * 1.0;
+      x.drawImage(this.wood, 0, 0, this.wood.width, this.wood.height * 0.35, -cw * 0.1, yh, ww, wh);
+      x.restore();
+    }
+    const edge = x.createLinearGradient(0, yh - 6, 0, yh + 26);
+    edge.addColorStop(0, 'rgba(60,30,10,0)'); edge.addColorStop(0.25, 'rgba(60,30,10,.35)'); edge.addColorStop(0.4, 'rgba(255,230,190,.25)'); edge.addColorStop(1, 'rgba(255,230,190,0)');
+    x.fillStyle = edge; x.fillRect(0, yh - 6, cw, 32);
+    // ضو الشباك على الطاولة
+    const tl = x.createRadialGradient(cw * 0.6, yb, 0, cw * 0.6, yb, cw * 0.6);
+    tl.addColorStop(0, 'rgba(255,235,200,.28)'); tl.addColorStop(1, 'rgba(255,235,200,0)');
+    x.fillStyle = tl; x.fillRect(0, yh, cw, ch - yh);
+    this.scene = sc; this.sceneKey = key; this.sceneYb = yb;
+    return sc;
   }
 
   resize() {
@@ -285,7 +348,7 @@ export class PhotoJar {
 
   // ---------- واجهة زي البرطمان الثلاثي الأبعاد ----------
   setLabel(pill, weight) { this.labelText = [pill, weight]; this.labelImg = null; }
-  setSize(id) { this.scaleTo = id === 'l' ? 1 : 0.9; }
+  setSize(id) { this.scaleTo = id === 'l' ? 1 : 0.74; }
 
   setOpen(open, { onDone } = {}) {
     if (this.lidOpen === open && !this.lidAnim) { onDone?.(); return; }
@@ -419,11 +482,19 @@ export class PhotoJar {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     // خلفية
-    const bgS = Math.max(cw / this.bg.width, ch / this.bg.height);
-    c.drawImage(this.bg, (cw - this.bg.width * bgS) / 2, (ch - this.bg.height * bgS) / 2, this.bg.width * bgS, this.bg.height * bgS);
+    c.drawImage(this.buildScene(), 0, 0, cw, ch);
     const g = this.geo(), { s, ox, oy } = g;
-    // الصورة مع حواف ناعمة
-    c.drawImage(this.soft, ox, oy, this.W * s, this.H * s);
+    // ظل البرطمان على الطاولة
+    const sy = oy + JAR_PHOTO.silhouette.y1 * this.H * s - 2, srx = g.rx * 1.35;
+    c.save(); c.translate(g.cx, sy); c.scale(1, 0.16);
+    const sh = c.createRadialGradient(0, 0, 0, 0, 0, srx);
+    sh.addColorStop(0, 'rgba(40,20,5,.55)'); sh.addColorStop(0.6, 'rgba(40,20,5,.2)'); sh.addColorStop(1, 'rgba(40,20,5,0)');
+    c.fillStyle = sh; c.beginPath(); c.arc(0, 0, srx, 0, Math.PI * 2); c.fill(); c.restore();
+    // الزجاج: multiply عشان المشهد يبين من ورا البرطمان
+    c.save(); c.globalCompositeOperation = 'multiply';
+    c.drawImage(this.glass, ox, oy, this.W * s, this.H * s); c.restore();
+    // ظهر الملصق (بيبين من ورا الزجاج لما البرطمان يلف)
+    this.drawLabel(g, true);
 
     const surf = this.levelY(g);
     const items = this.items.filter(it => it.t >= 0 && it.sprite).map(it => ({ it, z: this.depth(it) })).sort((a, b) => a.z - b.z);
@@ -567,7 +638,7 @@ export class PhotoJar {
     c.restore();
   }
 
-  drawLabel(g) {
+  drawLabel(g, back = false) {
     if (!this.labelSrc) return;
     if (!this.labelImg) {
       const src = this.labelSrc(this.labelText[0], this.labelText[1]);
@@ -579,7 +650,8 @@ export class PhotoJar {
     const strips = Math.round(R * 2 / 2);
     for (let i = 0; i < strips; i++) {
       const u0 = -1 + (2 * i) / strips, u1 = -1 + (2 * (i + 1)) / strips, u = (u0 + u1) / 2;
-      const th = Math.asin(u), cosT = Math.cos(th);
+      const th0 = Math.asin(u), cosT = Math.cos(th0);
+      const th = back ? Math.PI - th0 : th0;
       // الملصق ملفوف على نص البرطمان (180°)، والباقي زجاج شفاف
       let ang = th - this.rot; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
       const a = ang / Math.PI + 0.5;
@@ -587,7 +659,13 @@ export class PhotoJar {
       const sx = Math.min(L.width - 1, Math.floor(a * L.width));
       const sw = Math.max(1, Math.ceil(((Math.asin(Math.min(1, u1)) - Math.asin(Math.max(-1, u0))) / Math.PI) * L.width));
       const dx = g.cx + u0 * R, dw = (u1 - u0) * R + 0.6;
-      const dy = y0 + cosT * ry, dh = y1 - y0;
+      const dy = y0 + (back ? -cosT : cosT) * ry, dh = y1 - y0;
+      if (back) {
+        // من ورا بنشوف ضهر الورقة: باهت ومقلوب
+        c.globalAlpha = 0.5; c.drawImage(L, sx, 0, Math.min(sw, L.width - sx), L.height, dx, dy, dw, dh);
+        c.globalAlpha = 0.45; c.fillStyle = '#f4ead2'; c.fillRect(dx, dy, dw, dh);
+        continue;
+      }
       c.globalAlpha = 0.97;
       c.drawImage(L, sx, 0, Math.min(sw, L.width - sx), L.height, dx, dy, dw, dh);
       // تظليل الأطراف (الملصق ملفوف)
