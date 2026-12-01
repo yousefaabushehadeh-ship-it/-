@@ -217,12 +217,11 @@ export class PhotoJar {
     const soft = canvas(W, H), sx = soft.getContext('2d');
     sx.drawImage(base, 0, 0);
     sx.globalCompositeOperation = 'destination-in';
-    const gh = sx.createLinearGradient(0, 0, W, 0);
-    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(0.1, '#000'); gh.addColorStop(0.9, '#000'); gh.addColorStop(1, 'rgba(0,0,0,0)');
-    sx.fillStyle = gh; sx.fillRect(0, 0, W, H);
-    const gv = sx.createLinearGradient(0, 0, 0, H);
-    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.1, '#000'); gv.addColorStop(0.9, '#000'); gv.addColorStop(1, 'rgba(0,0,0,0)');
-    sx.fillStyle = gv; sx.fillRect(0, 0, W, H);
+    // قناع بيضاوي حوالين البرطمان بدل المستطيل، عشان ما يبين مربع ورا البرطمان
+    sx.save(); sx.translate(JAR_PHOTO.cx * W, 0.5 * H); sx.scale(0.55 * W, 0.6 * H);
+    const rg = sx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    rg.addColorStop(0, '#000'); rg.addColorStop(0.8, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    sx.fillStyle = rg; sx.fillRect(-2, -2, 4, 4); sx.restore();
     this.base = base; this.soft = soft;
     // لمعات الزجاج: الفرق بين الصورة ونسخة مموّهة منها (بس الفاتح)
     const bl = canvas(W, H), blx = bl.getContext('2d', { willReadFrequently: true });
@@ -237,7 +236,10 @@ export class PhotoJar {
     hx.putImageData(HD, 0, 0);
     this.hl = hl;
     // خلفية: الصورة مموّهة كبيرة (بتعبي أطراف الشاشة)
-    const bg = canvas(W / 4, H / 4), bgx = bg.getContext('2d'); bgx.filter = 'blur(6px)'; bgx.drawImage(base, 0, 0, bg.width, bg.height);
+    const bg = canvas(W / 4, H / 4), bgx = bg.getContext('2d');
+    // خلفية ناعمة جداً من ألوان الصورة نفسها (بدون شكل البرطمان المكبّر وراه)
+    bgx.drawImage(base, 0, 0, 4, 4, 0, 0, bg.width, bg.height);
+    bgx.filter = 'blur(28px)'; bgx.drawImage(base, 0, 0, bg.width, bg.height); bgx.filter = 'none';
     this.bg = bg;
   }
 
