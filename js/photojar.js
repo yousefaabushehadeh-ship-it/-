@@ -13,7 +13,7 @@ export const JAR_PHOTO = {
   lid:   { x0: 0.228, x1: 0.800, y0: 0.125, y1: 0.300, topRy: 0.028 },
   neck:  { x0: 0.236, x1: 0.792, y: 0.300 },
   inner: { x0: 0.262, x1: 0.776, top: 0.330, bottom: 0.792 },
-  label: { y0: 0.455, y1: 0.700 },
+  label: { y0: 0.43, y1: 0.585 },
   cx: 0.515,
 };
 
@@ -250,11 +250,11 @@ export class PhotoJar {
 
   // تحويل من إحداثيات الصورة لإحداثيات الشاشة
   get fit() {
-    const narrow = this.cw < 700;
-    const s = Math.min(this.ch * (narrow ? 0.78 : 0.86) / this.H, this.cw * 1.25 / this.W) * this.scaleK;
+    // البرطمان (من الغطا للقاع ≈ 70% من ارتفاع الصورة) بياخد معظم المساحة فوق شريط السعر
+    const free = this.ch - 130;
+    const s = Math.min(free * 0.78 / (0.71 * this.H), this.cw * 0.8 / (0.58 * this.W)) * this.scaleK;
     const ox = this.cw / 2 - JAR_PHOTO.cx * this.W * s;
-    const bottomPx = this.ch * (narrow ? 0.86 : 0.9);
-    const oy = bottomPx - 0.86 * this.H * s - (narrow ? this.ch * 0.08 : 0);
+    const oy = free - 0.02 * this.ch - 0.835 * this.H * s;
     return { s, ox, oy };
   }
   geo() {
@@ -447,17 +447,18 @@ export class PhotoJar {
 
   drawHoney(g, surf) {
     const c = this.ctx, col = this.honeyCol;
-    const light = mix(col, [255, 236, 170], 0.45), dark = mix(col, [70, 25, 0], 0.35);
+    const light = mix(col, [255, 246, 205], 0.55), dark = mix(col, [120, 50, 0], 0.15);
+    const mid = mix(col, [255, 236, 170], 0.22);
     c.save();
     this.interiorPath(c, g, surf);
     c.clip();
     // لون العسل فوق الزجاج: multiply بيخلي انعكاسات الصورة ظاهرة
     c.globalCompositeOperation = 'multiply';
     const hg = c.createLinearGradient(g.x0, 0, g.x1, 0);
-    hg.addColorStop(0, rgba(dark)); hg.addColorStop(0.22, rgba(col)); hg.addColorStop(0.5, rgba(light)); hg.addColorStop(0.78, rgba(col)); hg.addColorStop(1, rgba(dark));
+    hg.addColorStop(0, rgba(dark)); hg.addColorStop(0.2, rgba(mid)); hg.addColorStop(0.5, rgba(light)); hg.addColorStop(0.8, rgba(mid)); hg.addColorStop(1, rgba(dark));
     c.fillStyle = hg; c.fillRect(g.x0 - 2, surf - 2, g.rx * 2 + 4, g.bottom - surf + g.ry * 3);
     const vg = c.createLinearGradient(0, surf, 0, g.bottom + g.ry);
-    vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(1, rgba(mix(col, [90, 35, 0], 0.4), 0.55));
+    vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(1, rgba(mix(col, [110, 45, 0], 0.3), 0.3));
     c.fillStyle = vg; c.fillRect(g.x0 - 2, surf - 2, g.rx * 2 + 4, g.bottom - surf + g.ry * 3);
     // توهج العسل من جوّا (الضو اللي بيمر فيه)
     c.globalCompositeOperation = 'screen';
