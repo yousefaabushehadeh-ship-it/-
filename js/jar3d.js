@@ -436,7 +436,7 @@ function makeModelGlass(map, side) {
         float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         float sat = (mx - mn) / (mx + 0.004);
         // الزجاج بالتكستشر أبيض/رمادي بدون لون، الملصق كريمي/ذهبي
-        float glassK = (1.0 - smoothstep(0.07, 0.16, sat)) * smoothstep(0.55, 0.8, mx);
+        float glassK = (1.0 - smoothstep(0.04, 0.09, sat)) * smoothstep(0.6, 0.85, mx);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.98, 0.96), glassK);`)
       .replace('#include <opaque_fragment>', `
         float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
