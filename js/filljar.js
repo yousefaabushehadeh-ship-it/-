@@ -4,6 +4,7 @@
 //  - لما تختار العسل: الغطا بينشال وبيشتغل فيديو هيقسفيلد للعسل وهو بيتعبّى
 //  - لون العسل بيتغيّر حسب النوع (نفس الفيديو بنلوّنه بالمتصفح)
 //  - الإضافات بتنزل جوّا المرطبان وبتختفي ورا الملصق زي الحقيقة
+//  - بعد ما يتعبّى بيتسكّر الغطا وبتقدر تلفّه 360 درجة بالسحب (فريمات من فيديو هيقسفيلد)
 // ===================================================================
 import { PhotoJar, PIECE_STRIPS, pieceSprites, loadImage, canvas, honeyRGB, mix, clamp01 } from './photojar.js';
 
@@ -21,7 +22,10 @@ export const FILL_JAR = {
   honey: [205, 112, 8],          // لون العسل بالفيديو الأصلي
   bg: [240, 223, 199],           // لون خلفية الصور
   pour: { start: 1.6, end: 5.5 }, // من وين لوين العسل بيطلع بالفيديو (ثواني)
+  // 36 لقطة للمرطبان وهو بيلف (مسكّر)، نفس إطار الصور. فوق lidCut هو الغطا (ما بنلوّنه)
+  spin: { src: CDN + 'b3b01205-ab0b-4a71-ac59-b9aa25f88c61.webp', frames: 36, cols: 6, fw: 480, fh: 636, lidCut: 0.218 },
 };
+const TAU = Math.PI * 2;
 const FULL = 0.95;
 const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 
@@ -30,6 +34,10 @@ export class FillJar extends PhotoJar {
     super(container, opts);
     this.state = 'empty';
     this.cv.style.cursor = 'default';
+    this.idle = 0; this.pend = null; this.opening = false; this.spun = false;
+    // السحب بيغيّر الزاوية بس لما المرطبان جاهز يلف
+    this._rot = 0;
+    Object.defineProperty(this, 'rot', { get: () => this._rot, set: v => { if (!this.dragging || this.canSpin()) this._rot = v; }, configurable: true });
   }
 
   async init() {
@@ -56,11 +64,13 @@ export class FillJar extends PhotoJar {
     v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
     v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
     v.src = FILL_JAR.video; v.load();
-    v.addEventListener('ended', () => { if (this.state === 'filling') this.state = 'full'; });
+    v.addEventListener('ended', () => { if (this.state === 'filling') this.state = 'full'; this.idle = 0; });
 
     this.container.appendChild(this.cv);
     this.resize();
     new ResizeObserver(() => this.resize()).observe(this.container);
+    this.bindDrag();
+    this.cv.addEventListener('pointerdown', () => { this.spun = true; if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend) this.setOpen(false); });
     for (const type of Object.keys(PIECE_STRIPS)) {
       pieceSprites(type).then(list => { if (list.length) { this.sprites[type] = list; this.items.forEach(it => { if (it.type === type) it.sprite = list[it.k % list.length]; }); } }).catch(() => {});
     }
@@ -86,7 +96,28 @@ export class FillJar extends PhotoJar {
     const x0 = ox + I.x0 * W * s, x1 = ox + I.x1 * W * s;
     return { s, ox, oy, x0, x1, cx: (x0 + x1) / 2, rx: (x1 - x0) / 2, top: oy + I.top * H * s, bottom: oy + I.bottom * H * s, floor: oy + I.floor * H * s, ry: (x1 - x0) / 2 * 0.085 };
   }
-  bindDrag() {}
+  homeRot(dt) {
+    const home = Math.round(this._rot / TAU) * TAU;
+    this._rot += (home - this._rot) * Math.min(1, dt * 9); this.rotV = 0;
+    if (Math.abs(home - this._rot) < 0.01) this._rot = 0;
+  }
+  // المرطبان بيلف بس وهو مليان ومسكّر وصور اللفّة جاهزة
+  canSpin() { return this.state === 'full' && !this.lidOpen && this.lidT < 0.001 && !!this.spinImg; }
+  loadSpin() {
+    if (this.spinLoad) return;
+    this.spinLoad = loadImage(FILL_JAR.spin.src).then(img => { this.spinImg = img; this.frameKey = null; }).catch(() => {});
+  }
+
+  // الإضافات: لو الغطا مسكّر بنرجّع المرطبان لقدّام ونفتح الغطا وبعدين بتنزل
+  setPortions(type, n) {
+    if (this.lidOpen && !this.lidAnim && !this.pend) { this.idle = 0; return super.setPortions(type, n); }
+    (this.pend ||= {})[type] = n; this.opening = true;
+  }
+  flush() {
+    const p = this.pend; this.pend = null; this.idle = 0;
+    if (p) for (const t in p) super.setPortions(t, p[t]);
+  }
+  setOpen(open, o) { this.idle = 0; super.setOpen(open, o); }
 
   // ---------- العسل ----------
   setHoney(hex) {
@@ -94,8 +125,10 @@ export class FillJar extends PhotoJar {
     const was = this.honey;
     this.honey = hex;
     const col = honeyRGB(hex);
+    this.idle = 0;
     if (!was) {
       this.honeyCol = col;
+      this.loadSpin();
       const go = () => this.playFill();
       if (!this.lidOpen) this.setOpen(true, { onDone: go }); else go();
     } else this.toCol = { from: this.honeyCol, to: col, t: 0 };
@@ -128,14 +161,34 @@ export class FillJar extends PhotoJar {
     this.levelTarget = this.fillLevel();
     super.update(dt);
     this.level = this.levelTarget;
+    const spin = this.canSpin();
+    // لو ما بنقدر نلف (فاتح/بيتعبّى) بنرجّعه بهدوء لقدّام
+    if (!spin || this.opening) this.homeRot(dt);
+    // طلب فتح الغطا لإضافات جديدة: بنستنى لما يرجع لقدّام
+    if (this.opening && this._rot === 0) {
+      this.opening = false;
+      if (this.lidOpen && this.lidAnim) { const prev = this.lidAnim.onDone; this.lidAnim.onDone = () => { prev?.(); this.flush(); }; }
+      else if (this.lidOpen) this.flush();
+      else this.setOpen(true, { onDone: () => this.flush() });
+    }
+    // بعد ما تهدا الإضافات بثانيتين ونص بنسكّر الغطا عشان يصير يلف
+    this.idle += dt;
+    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.idle > 2.5) this.setOpen(false);
+    const cur = spin ? (this.dragging ? 'grabbing' : 'grab') : 'default';
+    if (this.cv.style.cursor !== cur) this.cv.style.cursor = cur;
   }
 
   // صورة المرطبان الحالية (فاضي / فيديو / مليان) بلون العسل المختار
   currentFrame() {
-    let src = this.E, key = 'e';
+    let src = this.E, key = 'e', cell = null;
     if (this.honey) {
       const v = this.video;
       if (this.state === 'filling' && v.readyState >= 2) { src = v; key = 'v' + v.currentTime.toFixed(3); }
+      else if (this.canSpin()) {
+        const S = FILL_JAR.spin, n = S.frames;
+        const i = ((Math.round(-this.rot / TAU * n) % n) + n) % n;
+        src = this.spinImg; key = 's' + i; cell = [(i % S.cols) * S.fw, Math.floor(i / S.cols) * S.fh, S.fw, S.fh];
+      }
       else if (this.state === 'full') { src = this.F; key = 'f'; }
     }
     const col = this.honeyCol || FILL_JAR.honey;
@@ -145,13 +198,13 @@ export class FillJar extends PhotoJar {
     const W = this.W, H = this.H, x = this.wx;
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, W, H);
-    x.drawImage(src, 0, 0, W, H);
+    if (cell) x.drawImage(src, cell[0], cell[1], cell[2], cell[3], 0, 0, W, H); else x.drawImage(src, 0, 0, W, H);
     if (src !== this.E && lum(col) > 0) {
       // نلوّن العسل بس (الملصق والزجاج والخلفية بيضلوا زي ما هم)
       try {
         const id = x.getImageData(0, 0, W, H), d = id.data;
         const base = lum(FILL_JAR.honey), cr = col[0] / base, cg = col[1] / base, cb = col[2] / base;
-        for (let i = 0; i < d.length; i += 4) {
+        for (let i = cell ? Math.floor(FILL_JAR.spin.lidCut * H) * W * 4 : 0; i < d.length; i += 4) {
           const r = d[i], g = d[i + 1], b = d[i + 2];
           const mxv = r > g ? (r > b ? r : b) : (g > b ? g : b), mnv = r < g ? (r < b ? r : b) : (g < b ? g : b);
           if (mxv < 50) continue;
@@ -205,7 +258,15 @@ export class FillJar extends PhotoJar {
       for (const o of items) this.drawItem(o.it, g, o.z, surf);
       c.restore();
     }
-    this.drawLid(g);
+    if (this.lidT > 0.001 || !this.canSpin()) this.drawLid(g);   // بوضع اللف الغطا جزء من الصورة
+    // تلميح صغير أول مرة
+    if (this.canSpin() && !this.spun) {
+      const y = Math.min(g.bottom + g.ry + 26, this.ch - 150);
+      c.font = '600 14px "Tajawal", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const t = '⟷  اسحب ولفّ المرطبان', w = c.measureText(t).width + 28;
+      c.fillStyle = 'rgba(60,35,10,.72)'; c.beginPath(); c.roundRect?.(cw / 2 - w / 2, y - 15, w, 30, 15); c.fill();
+      c.fillStyle = '#fff'; c.fillText(t, cw / 2, y + 1);
+    }
   }
 
   snapshot() { return this.cv.toDataURL('image/jpeg', 0.9); }
