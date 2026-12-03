@@ -260,12 +260,16 @@ export class FillJar extends PhotoJar {
     }
     if (this.lidT > 0.001 || !this.canSpin()) this.drawLid(g);   // بوضع اللف الغطا جزء من الصورة
     // تلميح صغير أول مرة
-    if (this.canSpin() && !this.spun) {
+    if (this.canSpin() && !this.spun) this.hintT = (this.hintT || 0) + 1 / 60;
+    const ha = this.spun ? 0 : Math.max(0, Math.min(1, 7 - (this.hintT || 0)));   // بيختفي لحاله بعد كم ثانية
+    if (this.canSpin() && ha > 0) {
+      c.globalAlpha = ha;
       const y = Math.min(g.bottom + g.ry + 26, this.ch - 150);
       c.font = '600 14px "Tajawal", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const t = '⟷  اسحب ولفّ المرطبان', w = c.measureText(t).width + 28;
       c.fillStyle = 'rgba(60,35,10,.72)'; c.beginPath(); c.roundRect?.(cw / 2 - w / 2, y - 15, w, 30, 15); c.fill();
       c.fillStyle = '#fff'; c.fillText(t, cw / 2, y + 1);
+      c.globalAlpha = 1;
     }
   }
 
