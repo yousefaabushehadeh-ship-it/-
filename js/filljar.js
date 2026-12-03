@@ -174,7 +174,7 @@ export class FillJar extends PhotoJar {
     }
     // بعد ما تهدا الإضافات بثانيتين ونص بنسكّر الغطا عشان يصير يلف
     this.idle += dt;
-    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.idle > (this.items.length ? 2.2 : 0.6)) this.setOpen(false);
+    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.items.every(it => it.inHoney || it.leaving) && this.idle > (this.items.length ? 1.2 : 0.6)) this.setOpen(false);
     const cur = spin ? (this.dragging ? 'grabbing' : 'grab') : 'default';
     if (this.cv.style.cursor !== cur) this.cv.style.cursor = cur;
   }
