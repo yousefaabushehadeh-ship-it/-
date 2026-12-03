@@ -243,7 +243,7 @@
       img = viewer.snapshot();
     }
     await cart.add({ key, name, price: total, details, img }, $('#mixStage'));
-    if (jar) setTimeout(() => jar.setOpen(true), 1400);
+    if (jar && !jar.canSpin) setTimeout(() => jar.setOpen(true), 1400);   // مرطبان اللف بيضل مسكّر
   }
   $('#addMix').addEventListener('click', e => addToCart(e.currentTarget));
   $('#addMix2').addEventListener('click', e => addToCart(e.currentTarget));
