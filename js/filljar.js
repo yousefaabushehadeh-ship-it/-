@@ -23,6 +23,7 @@ export const FILL_JAR = {
   bg: [240, 223, 199],           // لون خلفية الصور
   pour: { start: 1.6, end: 5.5 }, // من وين لوين العسل بيطلع بالفيديو (ثواني)
   // 36 لقطة للمرطبان وهو بيلف (مسكّر)، نفس إطار الصور. فوق lidCut هو الغطا (ما بنلوّنه)
+  fillArea: { top: 0.19, bottom: 0.875, sx0: 0.33, sx1: 0.70 },   // العسل بالصورة المليانة + عمود خيط العسل بالفيديو
   spin: { src: CDN + 'b3b01205-ab0b-4a71-ac59-b9aa25f88c61.webp', frames: 36, cols: 6, fw: 480, fh: 636, lidCut: 0.218 },
 };
 const TAU = Math.PI * 2;
@@ -173,7 +174,7 @@ export class FillJar extends PhotoJar {
     }
     // بعد ما تهدا الإضافات بثانيتين ونص بنسكّر الغطا عشان يصير يلف
     this.idle += dt;
-    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.idle > 2.5) this.setOpen(false);
+    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.idle > (this.items.length ? 2.2 : 0.6)) this.setOpen(false);
     const cur = spin ? (this.dragging ? 'grabbing' : 'grab') : 'default';
     if (this.cv.style.cursor !== cur) this.cv.style.cursor = cur;
   }
@@ -183,7 +184,7 @@ export class FillJar extends PhotoJar {
     let src = this.E, key = 'e', cell = null;
     if (this.honey) {
       const v = this.video;
-      if (this.state === 'filling' && v.readyState >= 2) { src = v; key = 'v' + v.currentTime.toFixed(3); }
+      if (this.state === 'filling' && v.readyState >= 2) { src = v; key = 'v' + v.currentTime.toFixed(3); cell = 'fill'; }
       else if (this.canSpin()) {
         const S = FILL_JAR.spin, n = S.frames;
         const i = ((Math.round(-this.rot / TAU * n) % n) + n) % n;
@@ -198,7 +199,17 @@ export class FillJar extends PhotoJar {
     const W = this.W, H = this.H, x = this.wx;
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, W, H);
-    if (cell) x.drawImage(src, cell[0], cell[1], cell[2], cell[3], 0, 0, W, H); else x.drawImage(src, 0, 0, W, H);
+    if (cell === 'fill') {
+      // الفيديو الأصلي فيه العسل بيطلع عن حيطان المرطبان، فبناخد منه بس خيط العسل اللي نازل،
+      // ومستوى العسل بنطلّعه من صورة المرطبان المليان من تحت لفوق
+      const F = FILL_JAR.fillArea, k = this.fillLevel() / FULL;
+      const sy = (F.bottom - (F.bottom - F.top) * k) * H;
+      x.drawImage(this.E, 0, 0, W, H);
+      x.save(); x.beginPath(); x.rect(F.sx0 * W, 0, (F.sx1 - F.sx0) * W, sy); x.clip(); x.drawImage(src, 0, 0, W, H); x.restore();
+      x.save(); x.beginPath(); x.rect(0, sy, W, H - sy); x.clip(); x.drawImage(this.F, 0, 0, W, H); x.restore();
+      cell = null;
+    }
+    else if (cell) x.drawImage(src, cell[0], cell[1], cell[2], cell[3], 0, 0, W, H); else x.drawImage(src, 0, 0, W, H);
     if (src !== this.E && lum(col) > 0) {
       // نلوّن العسل بس (الملصق والزجاج والخلفية بيضلوا زي ما هم)
       try {
