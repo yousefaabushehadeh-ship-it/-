@@ -25,7 +25,7 @@ export const PHOTO_CUTOUTS = {};
 export const PIECE_STRIPS = { almond: 6, walnut: 5, hazelnut: 6, pistachio: 8, cashew: 6, propolis: 6, royaljelly: 5, comb: 3, cinnamon: 3 };
 const PIECE_CELL = 160;
 
-async function pieceSprites(type) {
+export async function pieceSprites(type) {
   const img = await loadImage(new URL(`../assets/photos/pieces/${type}.webp`, import.meta.url).href);
   const n = Math.round(img.width / PIECE_CELL), out = [];
   for (let i = 0; i < n; i++) {
@@ -46,18 +46,18 @@ async function pieceSprites(type) {
   return out;
 }
 
-const clamp01 = t => Math.min(1, Math.max(0, t));
+export const clamp01 = t => Math.min(1, Math.max(0, t));
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const rand = (a, b) => a + Math.random() * (b - a);
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((res, rej) => {
     const i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async';
     i.onload = () => res(i); i.onerror = rej; i.src = src;
   });
 }
-function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+export function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 
 // ---------------------------------------------------------------
 //  قصّ حبات من صورة على خلفية بيضا (بدون أي خدمة خارجية)
@@ -134,12 +134,12 @@ const KIND = {
   cinnamon:   { n: 1,  size: 0.62, mode: 'stick' },
 };
 
-function honeyRGB(hex) {
+export function honeyRGB(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+export const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+export const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 export class PhotoJar {
   constructor(container, { size = 'm', spriteFor, labelSrc } = {}) {

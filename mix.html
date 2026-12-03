@@ -69,6 +69,7 @@
   import { HONEY_TYPES, SIZES, INGREDIENT_GROUPS, INGREDIENTS, MAX_PORTIONS, money, esc, safeColor } from './js/data.js';
   import { JarViewer, HoneyJar, webglAvailable, renderIngredientImage, labelCanvas } from './js/jar3d.js';
   import { PhotoJar } from './js/photojar.js';
+  import { FillJar } from './js/filljar.js';
 
   initLayout();
   const $ = s => document.querySelector(s);
@@ -135,7 +136,10 @@
     await document.fonts.ready.catch(() => {});
     // أول إشي: برطمان من صورة حقيقية. لو الصورة ما فتحت → البرطمان الثلاثي الأبعاد
     try {
-      const pj = await new PhotoJar($('#mixStage'), { size: state.size, spriteFor, labelSrc: labelCanvas }).init();
+      let pj;
+      // مرطبان لوقو النحلة مع فيديو التعبئة من هيقسفيلد، ولو ما زبط → البرطمان القديم
+      try { pj = await new FillJar($('#mixStage'), { size: state.size, spriteFor, labelSrc: labelCanvas }).init(); }
+      catch (e1) { $('#mixStage').querySelector('canvas')?.remove(); pj = await new PhotoJar($('#mixStage'), { size: state.size, spriteFor, labelSrc: labelCanvas }).init(); }
       jar = pj; viewer = { snapshot: () => pj.snapshot() };
       $('#mixStage').classList.add('is-photo');
     } catch (e) {
