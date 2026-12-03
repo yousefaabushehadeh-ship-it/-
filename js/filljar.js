@@ -174,7 +174,7 @@ export class FillJar extends PhotoJar {
     }
     // بعد ما تهدا الإضافات بثانيتين ونص بنسكّر الغطا عشان يصير يلف
     this.idle += dt;
-    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.idle > (this.items.length ? 2.2 : 0.6)) this.setOpen(false);
+    if (this.state === 'full' && this.lidOpen && !this.lidAnim && !this.pend && !this.opening && this.items.every(it => it.inHoney || it.leaving) && this.idle > (this.items.length ? 1.2 : 0.6)) this.setOpen(false);
     const cur = spin ? (this.dragging ? 'grabbing' : 'grab') : 'default';
     if (this.cv.style.cursor !== cur) this.cv.style.cursor = cur;
   }
@@ -228,6 +228,7 @@ export class FillJar extends PhotoJar {
           d[i + 2] = b + (Math.min(255, L * cb) - b) * m;
         }
         x.putImageData(id, 0, 0);
+        this.buildOcc(d, W, H);
       } catch (e) { /* لو المتصفح منع قراءة الصورة بنضل على اللون الأصلي */ }
     }
     const f = this.frame.getContext('2d');
@@ -237,6 +238,26 @@ export class FillJar extends PhotoJar {
     f.globalCompositeOperation = 'destination-in';
     f.drawImage(this.mask, 0, 0);
     return this.frame;
+  }
+
+  // قناع الملصق: بكل سطر بمنطقة الملصق بنلاقي البكسلات الكريمية (ملصق) ونعبّي من أولها لآخرها
+  buildOcc(d, W, H) {
+    const O = this.occ ||= canvas(W, H), o = O.getContext('2d');
+    o.clearRect(0, 0, W, H); o.fillStyle = '#000';
+    const y0 = Math.floor(0.33 * H), y1 = Math.ceil(0.77 * H), xa = Math.floor(0.14 * W), xb = Math.ceil(0.86 * W);
+    let rows = 0;
+    for (let y = y0; y < y1; y++) {
+      // قطع الملصق بهالسطر؛ الفراغات الصغيرة (حروف ولوقو) بنعبّيها، والبعيدة (ملصق على الطرفين) لأ
+      const gap = 0.3 * W; let a = -1, b = -1, n = 0;
+      const flush = () => { if (a >= 0 && n > 0.03 * W) { o.fillRect(a - 1, y, b - a + 3, 1); rows++; } a = -1; n = 0; };
+      for (let x = xa; x < xb; x++) {
+        const i = (y * W + x) * 4, r = d[i], g = d[i + 1], bl = d[i + 2];
+        const mx = r > g ? (r > bl ? r : bl) : (g > bl ? g : bl), mn = r < g ? (r < bl ? r : bl) : (g < bl ? g : bl);
+        if (mx > 190 && (mx - mn) < 0.26 * mx) { if (a >= 0 && x - b > gap) flush(); if (a < 0) a = x; b = x; n++; }
+      }
+      flush();
+    }
+    this.occOn = rows > 0;
   }
 
   // ---------- الرسم ----------
@@ -256,18 +277,21 @@ export class FillJar extends PhotoJar {
     c.drawImage(this.currentFrame(), ox, oy, this.W * s, this.H * s);
 
     // الإضافات: جوّا المرطبان، وبتختفي ورا الملصق
+    // الملصق بيتغيّر مكانه وهو بيلف، فبنخبّي الإضافات بس ورا بكسلات الملصق الظاهرة بهاللقطة
     const items = this.items.filter(it => it.t >= 0 && it.sprite).map(it => ({ it, z: this.depth(it) })).sort((a, b) => a.z - b.z);
     if (items.length) {
       const surf = this.levelY(g);
-      const ly0 = oy + FILL_JAR.label.y0 * this.H * s, ly1 = oy + FILL_JAR.label.y1 * this.H * s;
-      const left = g.x0 - g.rx * 0.06, w = g.rx * 2.12;
-      c.save();
-      c.beginPath();
-      c.rect(left, -ch, w, ly0 - (-ch));             // فوق الملصق (ومن فوق المرطبان وهي نازلة)
-      c.rect(left, ly1, w, g.bottom + g.ry - ly1);  // تحت الملصق
-      c.clip();
-      for (const o of items) this.drawItem(o.it, g, o.z, surf);
-      c.restore();
+      const L = this.layer ||= canvas(1, 1);
+      if (L.width !== this.cv.width || L.height !== this.cv.height) { L.width = this.cv.width; L.height = this.cv.height; }
+      const lc = L.getContext('2d');
+      lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, L.width, L.height);
+      lc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lc.save(); lc.beginPath(); lc.rect(g.x0 - g.rx * 0.06, -ch, g.rx * 2.12, g.bottom + g.ry + ch); lc.clip();
+      const main = this.ctx; this.ctx = lc;
+      try { for (const o of items) this.drawItem(o.it, g, o.z, surf); } finally { this.ctx = main; }
+      lc.restore();
+      if (this.occ && this.occOn) { lc.globalCompositeOperation = 'destination-out'; lc.drawImage(this.occ, ox, oy, this.W * s, this.H * s); lc.globalCompositeOperation = 'source-over'; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     if (this.lidT > 0.001 || !this.canSpin()) this.drawLid(g);   // بوضع اللف الغطا جزء من الصورة
     // تلميح صغير أول مرة
