@@ -247,13 +247,15 @@ export class FillJar extends PhotoJar {
     const y0 = Math.floor(0.33 * H), y1 = Math.ceil(0.77 * H), xa = Math.floor(0.14 * W), xb = Math.ceil(0.86 * W);
     let rows = 0;
     for (let y = y0; y < y1; y++) {
-      let a = -1, b = -1, n = 0;
+      // قطع الملصق بهالسطر؛ الفراغات الصغيرة (حروف ولوقو) بنعبّيها، والبعيدة (ملصق على الطرفين) لأ
+      const gap = 0.3 * W; let a = -1, b = -1, n = 0;
+      const flush = () => { if (a >= 0 && n > 0.03 * W) { o.fillRect(a - 1, y, b - a + 3, 1); rows++; } a = -1; n = 0; };
       for (let x = xa; x < xb; x++) {
         const i = (y * W + x) * 4, r = d[i], g = d[i + 1], bl = d[i + 2];
         const mx = r > g ? (r > bl ? r : bl) : (g > bl ? g : bl), mn = r < g ? (r < bl ? r : bl) : (g < bl ? g : bl);
-        if (mx > 190 && (mx - mn) < 0.26 * mx) { if (a < 0) a = x; b = x; n++; }
+        if (mx > 190 && (mx - mn) < 0.26 * mx) { if (a >= 0 && x - b > gap) flush(); if (a < 0) a = x; b = x; n++; }
       }
-      if (n > 0.06 * W) { o.fillRect(a - 1, y, b - a + 3, 1); rows++; }
+      flush();
     }
     this.occOn = rows > 0;
   }
