@@ -491,3 +491,13 @@ p { margin: 0 0 1em; }
 
 /* صورة الهيرو الحقيقية (بدل مشهد الثري دي) */
 .hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; transform: scale(1.03); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+
+/* المرطبان 360 */
+.spin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.spin-stage { position: relative; aspect-ratio: 3 / 4; max-width: 420px; width: 100%; margin-inline: auto; background: #f0e1c6; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+.spin-stage.grabbing { cursor: grabbing; }
+.spin-stage canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s; }
+.spin-stage.ready canvas { opacity: 1; }
+.spin-hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.85); border-radius: 99px; padding: 6px 14px; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.spin-copy p { color: var(--muted); font-size: 18px; margin-bottom: 22px; }
+@media (max-width: 860px) { .spin-grid { grid-template-columns: 1fr; gap: 28px; text-align: center; } .spin-stage { max-width: 340px; } }

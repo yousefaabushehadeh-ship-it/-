@@ -57,6 +57,19 @@
     </div>
   </section>
 
+  <!-- المرطبان 360 -->
+  <section class="section spin-section">
+    <div class="container spin-grid">
+      <div class="spin-stage reveal" id="jarSpin" data-label="مرطبان عسل بيي هاوس بيلف 360 درجة"><span class="spin-hint">↔ اسحب لتلف المرطبان</span></div>
+      <div class="spin-copy reveal d1">
+        <span class="eyebrow">مرطبان بيي هاوس</span>
+        <h2>لفّه وشوفه من كل الجهات</h2>
+        <p>نفس المرطبان اللي بيوصلك: زجاج نظيف، غطاء ذهبي محكم، وملصق المنحل بنحلتنا. اسحبه يمين أو شمال وشوف لون العسل من كل زاوية.</p>
+        <a class="btn" href="shop.html">تسوّق العسل ←</a>
+      </div>
+    </div>
+  </section>
+
   <!-- منتجات مختارة -->
   <section class="section cream-bg">
     <div class="container">
@@ -124,6 +137,8 @@
   initLayout();
 
   // حركة خفيفة للصورة مع الماوس (إحساس عمق بدون ثري دي ثقيل)
+  // مرطبان بيلف 360 درجة (فيديو هيقسفيلد محوّل لصور)
+  import('./js/spin360.js').then(({ spin360 }) => spin360(document.getElementById('jarSpin'), { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3Msgs0Tx7dUC0RxgojNQhBXl7Ye/b1acd03d-cc08-4973-bd2a-87ce9891c70f.webp', frames: 36, cols: 6, fw: 360, fh: 480 }));
   const hero = document.getElementById('heroPhoto');
   if (hero && matchMedia('(hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const box = hero.parentElement;
